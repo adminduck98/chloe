@@ -1030,8 +1030,10 @@
   // =======================================================
   // ОБОЛОЧКА-ЗЕМЛЯ: вместо большой сферы плавающих пылинок — глобус из мелких светящихся точек-материков,
   // на нём события мира (землетрясения, бедствия, новости) там, где они случились. Данные — как у бывшей панели «Мир».
-  var EARTH_R = SPH, earth = new THREE.Group(), earthOn = true;
-  earth.rotation.x = 0.35;                                                  // наклон: видно и север, и экватор
+  // Есть: сетка и редкие точки океана, волны от сильных событий, дуги от дома,
+  // карточка события по нажатию, и глобус сам поворачивается к месту, о котором говорят.
+  var EARTH_R = SPH, earth = new THREE.Group(), earthOn = true, EARTH_TILT = 0.35;
+  earth.rotation.x = EARTH_TILT;                                            // наклон: видно и север, и экватор
   group.add(earth);
   shell.visible = false;                                                    // пылинки оболочки — убраны, вместо них материки
   var earthSpin = new THREE.Group(); earth.add(earthSpin);                  // крутится только сам шар, наклон остаётся
@@ -1040,6 +1042,8 @@
     return new THREE.Vector3(r * Math.cos(p) * Math.sin(l), r * Math.sin(p), r * Math.cos(p) * Math.cos(l));
   }
   var earthUni = { uPixel: common.uPixel, uBright: common.uBright, uTime: common.uTime };
+  // общий кусок шейдера: насколько точка смотрит на зрителя (обратная сторона шара — гаснет)
+  var FACE_GLSL = "float faceOf(vec3 p){ vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 n = normalize(normalMatrix * normalize(p)); return dot(n, normalize(-mv.xyz)); }";
   // стеклянный край шара: видно только по контуру
   var earthRim = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R * 1.03, 64, 48), new THREE.ShaderMaterial({
     uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: CORE_VS,
@@ -1070,30 +1074,35 @@
     return inside;
   }
   function buildEarth() {
-    var rings = landRings(), N = 60000, pos = [], seed = [];
+    var rings = landRings(), N = 60000, pos = [], seed = [], land = [];
     for (var i = 0; i < N; i++) {                                           // равномерно по шару (спираль Фибоначчи)
       var y = 1 - (i + 0.5) / N * 2, th = i * 2.399963229728653, lat = Math.asin(y) * 180 / Math.PI;
       var lon = ((th * 180 / Math.PI) % 360 + 540) % 360 - 180;
-      if (!onLand(rings, lon, lat)) continue;
+      var isLand = onLand(rings, lon, lat);
+      if (!isLand && i % 6) continue;                                       // океан — редкой еле видной россыпью
       var v = llVec(lon, lat, EARTH_R);
-      pos.push(v.x, v.y, v.z); seed.push(Math.random());
+      pos.push(v.x, v.y, v.z); seed.push(Math.random()); land.push(isLand ? 1 : 0);
     }
     var g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
     g.setAttribute("aSeed", new THREE.BufferAttribute(new Float32Array(seed), 1));
+    g.setAttribute("aLand", new THREE.BufferAttribute(new Float32Array(land), 1));
     var dots = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: [
-        "uniform float uPixel; uniform float uTime; attribute float aSeed; varying float vA;",
+        "uniform float uPixel; uniform float uTime; attribute float aSeed; attribute float aLand; varying float vA; varying vec3 vC;",
+        FACE_GLSL,
         "void main(){",
         "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
-        "  vec3 n = normalize(normalMatrix * normalize(position));",
-        "  float face = dot(n, normalize(-mv.xyz));",                        // к нам — ярко, обратная сторона — еле видна
-        "  vA = mix(0.06, 1.0, smoothstep(-0.15, 0.55, face)) * (0.75 + 0.25 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0));",
-        "  gl_PointSize = min(1.7 * uPixel * (4.5 / -mv.z), 4.0 * uPixel);",
+        "  float face = faceOf(position);",                                  // к нам — ярко, обратная сторона — еле видна
+        "  float tw = 0.75 + 0.25 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0);",
+        "  float land = aLand + (1.0 - aLand) * 0.18;",
+        "  vA = mix(0.06, 1.0, smoothstep(-0.15, 0.55, face)) * tw * land;",
+        "  vC = aLand > 0.5 ? vec3(0.9, 0.93, 1.0) : vec3(0.55, 0.65, 0.85);",
+        "  gl_PointSize = min((aLand > 0.5 ? 1.7 : 1.2) * uPixel * (4.5 / -mv.z), 4.0 * uPixel);",
         "  gl_Position = projectionMatrix * mv;",
         "}"].join("\n"),
-      fragmentShader: "uniform float uBright; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; float a = smoothstep(0.5, 0.1, r) * vA * uBright * 0.9; gl_FragColor = vec4(vec3(0.9, 0.93, 1.0) * a, a); }"
+      fragmentShader: "uniform float uBright; varying float vA; varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; float a = smoothstep(0.5, 0.1, r) * vA * uBright * 0.9; gl_FragColor = vec4(vC * a, a); }"
     }));
     dots.frustumCulled = false;
     earthSpin.add(dots);
@@ -1101,13 +1110,102 @@
   if (window.WORLD_LAND) buildEarth();
   else { var lsc = document.createElement("script"); lsc.src = "world-land.js"; lsc.onload = buildEarth; document.head.appendChild(lsc); }
 
+  // сетка широт и долгот — еле заметная, чтобы шар читался шаром
+  (function () {
+    var pos = [], STEP = 3;
+    function seg(a, b) { pos.push(a.x, a.y, a.z, b.x, b.y, b.z); }
+    for (var lon = -180; lon < 180; lon += 30)
+      for (var la = -80; la < 80; la += STEP) seg(llVec(lon, la, EARTH_R * 1.001), llVec(lon, la + STEP, EARTH_R * 1.001));
+    for (var lat = -60; lat <= 60; lat += 30)
+      for (var lo = -180; lo < 180; lo += STEP) seg(llVec(lo, lat, EARTH_R * 1.001), llVec(lo + STEP, lat, EARTH_R * 1.001));
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
+    var grid = new THREE.LineSegments(g, new THREE.ShaderMaterial({
+      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: ["varying float vA;", FACE_GLSL, "void main(){ vA = smoothstep(-0.05, 0.6, faceOf(position)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n"),
+      fragmentShader: "uniform float uBright; varying float vA; void main(){ float a = 0.11 * vA * uBright; gl_FragColor = vec4(vec3(0.75, 0.8, 0.95) * a, a); }"
+    }));
+    grid.frustumCulled = false;
+    earthSpin.add(grid);
+  })();
+
   // события мира — метки на глобусе
   var EV_COL = { quake: 0xe0a84a, cyclone: 0x6fb0e0, storm: 0x6fb0e0, flood: 0x4a8fe0, volcano: 0xff7777, fire: 0xff9a55,
                  drought: 0xc9b27a, news: 0xd6d6d6, other: 0x8f8f8f };
-  var evPts = null, evList = [], evHome = null, evLabels = [], evLoadedAt = 0;
+  var EV_NAME = { quake: "землетрясение", cyclone: "циклон", flood: "наводнение", volcano: "вулкан", fire: "пожар",
+                  drought: "засуха", storm: "шторм", news: "новость", other: "событие" };
+  var evPts = null, evList = [], evHome = null, evHomeLL = null, evLabels = [], evLoadedAt = 0, evRipples = [], evArcs = null;
   var evLayer = document.createElement("div");
   evLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:2";
   wrap.appendChild(evLayer);
+
+  // волны: кольца расходятся по поверхности от места события
+  var RIPPLE_VS = ["uniform float uScale; varying vec2 vUv; varying float vA;",
+    "void main(){ vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec3 n = normalize((modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);",
+    "  vA = smoothstep(0.05, 0.35, dot(n, normalize(-c.xyz)));",
+    "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n");
+  var RIPPLE_FS = ["uniform float uTime; uniform float uBright; uniform float uSeed; uniform float uSpeed; uniform vec3 uCol; uniform float uPower; varying vec2 vUv; varying float vA;",
+    "void main(){ float r = length(vUv - 0.5) * 2.0; if (r > 1.0) discard; float a = 0.0;",
+    "  for (float k = 0.0; k < 2.5; k += 1.0) { float ph = fract(uTime * uSpeed + uSeed + k / 3.0);",
+    "    a += smoothstep(0.07, 0.0, abs(r - ph)) * (1.0 - ph) * (1.0 - ph); }",
+    "  a += smoothstep(0.16, 0.0, r) * 0.5;",
+    "  a *= vA * uBright * uPower; gl_FragColor = vec4(uCol * a, a); }"].join("\n");
+  function makeRipple(lon, lat, hex, size, power, speed) {
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+      uniforms: { uTime: common.uTime, uBright: common.uBright, uSeed: { value: Math.random() }, uSpeed: { value: speed || 0.32 },
+                  uCol: { value: new THREE.Color(hex) }, uPower: { value: power } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: RIPPLE_VS, fragmentShader: RIPPLE_FS
+    }));
+    var v = llVec(lon, lat, EARTH_R * 1.004);
+    m.position.copy(v);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.clone().normalize());
+    m.scale.setScalar(EARTH_R * size);
+    m.frustumCulled = false;
+    earthSpin.add(m);
+    return m;
+  }
+  function dropMesh(m) { if (!m) return; earthSpin.remove(m); m.geometry.dispose(); m.material.dispose(); }
+
+  // дуги от дома к важным событиям — по ним бежит огонёк
+  function buildArcs(targets) {
+    if (evArcs) { dropMesh(evArcs); evArcs = null; }
+    if (!evHome || !targets.length) return;
+    var pos = [], tt = [], sd = [], col = [], c = new THREE.Color(), a = evHome.clone().normalize(), SEG = 48;
+    targets.forEach(function (e) {
+      var b = llVec(e.lon, e.lat, 1), ang = Math.acos(clamp(a.dot(b), -1, 1));
+      if (ang < 0.02) return;                                              // совсем рядом с домом — дуга не нужна
+      var s = Math.random(), lift = 0.05 + 0.22 * ang / Math.PI, prev = null;
+      c.setHex(EV_COL[e.kind] || EV_COL.other);
+      for (var i = 0; i <= SEG; i++) {
+        var t = i / SEG, w1 = Math.sin((1 - t) * ang) / Math.sin(ang), w2 = Math.sin(t * ang) / Math.sin(ang);
+        var p = a.clone().multiplyScalar(w1).add(b.clone().multiplyScalar(w2)).normalize().multiplyScalar(EARTH_R * (1.004 + lift * Math.sin(Math.PI * t)));
+        if (prev) {
+          pos.push(prev.x, prev.y, prev.z, p.x, p.y, p.z); tt.push((i - 1) / SEG, t); sd.push(s, s);
+          col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+        }
+        prev = p;
+      }
+    });
+    if (!pos.length) return;
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute("aT", new THREE.BufferAttribute(new Float32Array(tt), 1));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(new Float32Array(sd), 1));
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(col), 3));
+    evArcs = new THREE.LineSegments(g, new THREE.ShaderMaterial({
+      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+      vertexShader: ["uniform float uTime; attribute float aT; attribute float aSeed; varying float vA; varying vec3 vC;", FACE_GLSL,
+        "void main(){ float head = fract(uTime * 0.22 + aSeed); float d = head - aT;",
+        "  float trail = d >= 0.0 ? smoothstep(0.3, 0.0, d) : 0.0;",
+        "  vA = (0.10 + 0.9 * trail) * smoothstep(-0.35, 0.15, faceOf(position)); vC = color;",
+        "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n"),
+      fragmentShader: "uniform float uBright; varying float vA; varying vec3 vC; void main(){ float a = vA * uBright * 0.8; gl_FragColor = vec4(vC * a, a); }"
+    }));
+    evArcs.frustumCulled = false;
+    earthSpin.add(evArcs);
+  }
+
   function evBuild(data) {
     evList = (data && data.events || []).filter(function (e) { return e.lat != null && e.lon != null; }).slice(0, 120);
     if (evPts) { earthSpin.remove(evPts); evPts.geometry.dispose(); }
@@ -1117,6 +1215,7 @@
       c.setHex(EV_COL[e.kind] || EV_COL.other); col.push(c.r, c.g, c.b); lvl.push(e.kind === "news" ? 0.6 : Math.min(3, e.level || 1));
     });
     if (data && data.home && data.home.lat != null) {
+      evHomeLL = data.home;
       evHome = llVec(data.home.lon, data.home.lat, EARTH_R * 1.012);
       pos.push(evHome.x, evHome.y, evHome.z); col.push(1, 1, 1); lvl.push(-1);           // дом — белое кольцо
       if (!evBuild.centered) { earthSpin.rotation.y = -data.home.lon * Math.PI / 180; evBuild.centered = true; }
@@ -1129,10 +1228,10 @@
       uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
       vertexShader: [
         "uniform float uPixel; uniform float uTime; attribute float aLvl; varying float vA; varying vec3 vC; varying float vRing;",
+        FACE_GLSL,
         "void main(){",
         "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
-        "  vec3 n = normalize(normalMatrix * normalize(position));",
-        "  float face = smoothstep(-0.05, 0.3, dot(n, normalize(-mv.xyz)));",
+        "  float face = smoothstep(-0.05, 0.3, faceOf(position));",
         "  float lv = abs(aLvl); vRing = step(aLvl, -0.5);",
         "  float pulse = lv >= 2.0 ? 0.5 + 0.5 * sin(uTime * 3.0 + position.x * 40.0) : 0.0;",     // сильные события — пульсируют
         "  vA = face; vC = color;",
@@ -1149,43 +1248,173 @@
     }));
     evPts.frustumCulled = false;
     earthSpin.add(evPts);
+    // волны — у сильных и близких событий
+    evRipples.forEach(dropMesh);
+    var strong = evList.filter(function (e) { return e.kind !== "news" && (e.level >= 2 || e.near); }).slice(0, 10);
+    evRipples = strong.map(function (e) {
+      return makeRipple(e.lon, e.lat, EV_COL[e.kind] || EV_COL.other, 0.10 + 0.05 * Math.min(3, e.level || 1), 0.55 + 0.15 * Math.min(3, e.level || 1));
+    });
+    buildArcs(strong.slice(0, 6));
     evLabels.forEach(function (l) { l.el.remove(); });                       // подписи — у самых важных событий
-    evLabels = evList.filter(function (e) { return e.kind !== "news" && (e.level >= 2 || e.near); }).slice(0, 8).concat(
-      evList.filter(function (e) { return e.kind === "news"; }).slice(0, 3)).map(function (e) {
+    evLabels = strong.slice(0, 8).concat(evList.filter(function (e) { return e.kind === "news"; }).slice(0, 3)).map(function (e) {
       var el = document.createElement("div");
       el.style.cssText = "position:absolute;transform:translate(10px,-50%);white-space:nowrap;font:400 11px var(--font,system-ui);" +
         "letter-spacing:.02em;color:#d8d8d8;text-shadow:0 0 6px #000,0 0 2px #000;opacity:0;transition:opacity .4s;max-width:240px;" +
-        "overflow:hidden;text-overflow:ellipsis";
+        "overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:none";
       var t = String(e.title || "");
       el.textContent = t.length > 42 ? t.slice(0, 40) + "…" : t;
+      el.title = t;
       el.style.borderLeft = "2px solid #" + new THREE.Color(EV_COL[e.kind] || EV_COL.other).getHexString();
       el.style.paddingLeft = "6px";
+      el.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+      el.addEventListener("click", function (ev) { ev.stopPropagation(); evCard(e, l.x, l.y); earthLook(e.lon, e.lat, 20); });
       evLayer.appendChild(el);
-      return { el: el, v: llVec(e.lon, e.lat, EARTH_R * 1.012) };
+      var l = { el: el, e: e, v: llVec(e.lon, e.lat, EARTH_R * 1.012), x: 0, y: 0 };
+      return l;
     });
   }
   function evLoad() {
     var api = window.pywebview && window.pywebview.api && window.pywebview.api.world_get ? window.pywebview.api : null;
     if (!api) return;
     evLoadedAt = Date.now();
-    api.world_get(false).then(evBuild).catch(function () {});
+    api.world_get(false).then(function (d) { evBuild(d); evOk = true; }).catch(function () {});
   }
+  var evOk = false;
   window.addEventListener("pywebviewready", function () { setTimeout(evLoad, 1500); });
-  setInterval(function () { if (!document.hidden && Date.now() - evLoadedAt > 15 * 60 * 1000) evLoad(); }, 60 * 1000);
+  // пока не загрузилось — пробуем каждые 5 с (мост мог подняться раньше этой страницы), потом — раз в 15 мин
+  setInterval(function () { if (!document.hidden && Date.now() - evLoadedAt > (evOk ? 15 * 60 * 1000 : 5000)) evLoad(); }, 2500);
+
+  // карточка события: что, где, когда, откуда
+  var evCardEl = document.createElement("div");
+  evCardEl.style.cssText = "position:absolute;z-index:4;width:290px;padding:12px 14px 12px 14px;background:rgba(8,8,9,.94);" +
+    "border:1px solid rgba(255,255,255,.12);color:#d8d8d8;font:400 12px/1.45 var(--font,system-ui);display:none;pointer-events:auto;" +
+    "box-shadow:0 10px 40px rgba(0,0,0,.6)";
+  evCardEl.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  wrap.appendChild(evCardEl);
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function agoText(ts) {
+    var s = Math.max(0, Date.now() / 1000 - (ts || 0));
+    if (!ts) return "";
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + " мин назад";
+    if (s < 86400) return Math.round(s / 3600) + " ч назад";
+    return Math.round(s / 86400) + " дн назад";
+  }
+  function evCard(e, x, y) {
+    var colr = "#" + new THREE.Color(EV_COL[e.kind] || EV_COL.other).getHexString();
+    var meta = [EV_NAME[e.kind] || "событие", agoText(e.ts), e.km != null ? (e.near ? "рядом: " : "") + e.km + " км от вас" : ""].filter(Boolean).join(" · ");
+    evCardEl.innerHTML =
+      "<div style='display:flex;justify-content:space-between;gap:8px;align-items:baseline'>" +
+      "<span style='font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:" + colr + "'>" + esc(meta) + "</span>" +
+      "<button type='button' style='background:none;border:0;color:#8a8a8a;cursor:pointer;font-size:14px;padding:0 0 0 6px' aria-label='Закрыть'>×</button></div>" +
+      "<div style='color:#f0f0f0;font-size:13px;margin:6px 0 4px'>" + esc(e.title) + "</div>" +
+      (e.detail ? "<div style='color:#a8a8a8'>" + esc(String(e.detail).slice(0, 260)) + "</div>" : "") +
+      "<div style='color:#6f6f6f;font-size:11px;margin-top:8px'>" + esc(e.source || "") +
+      " · " + Number(e.lat).toFixed(1) + "°, " + Number(e.lon).toFixed(1) + "°</div>" +
+      (e.url ? "<div style='margin-top:6px;font-size:11px;overflow-wrap:anywhere;color:#8a8a8a;user-select:text'>" + esc(e.url) + "</div>" : "");
+    evCardEl.querySelector("button").onclick = function () { evCardEl.style.display = "none"; };
+    var W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
+    evCardEl.style.display = "block";
+    evCardEl.style.left = Math.round(clamp(x + 18, 8, W - 300)) + "px";
+    evCardEl.style.top = Math.round(clamp(y - 30, 8, H - evCardEl.offsetHeight - 8)) + "px";
+  }
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") evCardEl.style.display = "none"; });
+
+  // экранная точка события и смотрит ли оно на нас
   var _ev = new THREE.Vector3(), _evN = new THREE.Vector3(), _evC = new THREE.Vector3();
-  function earthUpdate(dt) {
-    earthSpin.rotation.y += dt * 0.06;
-    earth.scale.copy(shell.scale);                                          // дышит вместе с мозгом
-    if (!evLabels.length) return;
-    var W = wrap.clientWidth || 1, H = wrap.clientHeight || 1, clean = document.body.classList.contains("clean");
+  function evScreen(v, out) {
+    _ev.copy(v); earthSpin.localToWorld(_ev);
+    _evN.copy(v).multiplyScalar(2); earthSpin.localToWorld(_evN); _evN.sub(_ev).normalize();   // нормаль в мире
     camera.getWorldPosition(_evC);
+    out.facing = _evN.dot(_evC.sub(_ev).normalize());
+    _ev.project(camera);
+    out.x = Math.round((_ev.x + 1) / 2 * (wrap.clientWidth || 1)); out.y = Math.round((1 - _ev.y) / 2 * (wrap.clientHeight || 1)); out.z = _ev.z;
+    return out;
+  }
+  // нажатие по мозгу: попали в метку события — карточка (вызывается из обработчика нажатий мозга)
+  window.chloeEarthPick = function (mx, my) {
+    var best = null, bestD = 14 * 14, sp = {};
+    evList.forEach(function (e) {
+      evScreen(llVec(e.lon, e.lat, EARTH_R * 1.012), sp);
+      if (sp.facing < 0.2 || sp.z > 1) return;
+      var d = (sp.x - mx) * (sp.x - mx) + (sp.y - my) * (sp.y - my);
+      if (d < bestD) { bestD = d; best = { e: e, x: sp.x, y: sp.y }; }
+    });
+    if (!best) { evCardEl.style.display = "none"; return false; }
+    evCard(best.e, best.x, best.y); earthLook(best.e.lon, best.e.lat, 20);
+    return true;
+  };
+
+  // глобус поворачивается к месту: само событие или страна/город, о которых идёт речь
+  var look = null, lookRipple = null;
+  function earthLook(lon, lat, sec) {
+    look = { lon: lon, lat: lat, until: Date.now() + (sec || 25) * 1000 };
+    dropMesh(lookRipple);
+    lookRipple = makeRipple(lon, lat, 0xffffff, 0.22, 1.1, 0.5);
+  }
+  var PLACES = [
+    ["япони", 138, 36], ["токио", 139.7, 35.7], ["кита", 104, 35], ["пекин", 116.4, 39.9], ["росси", 37.6, 55.8], ["москв", 37.6, 55.8],
+    ["сша", -98, 39], ["америк", -98, 39], ["вашингтон", -77, 38.9], ["нью-йорк", -74, 40.7], ["калифорни", -119.4, 36.8],
+    ["флорид", -81.7, 27.9], ["украин", 31, 49], ["киев", 30.5, 50.4], ["турци", 35, 39], ["стамбул", 29, 41], ["иран", 53, 32],
+    ["израил", 35, 31.5], ["палестин", 34.4, 31.4], ["газ", 34.4, 31.4], ["инди", 79, 22], ["пакистан", 70, 30], ["афганистан", 66, 34],
+    ["казахстан", 67, 48], ["узбекистан", 64, 41], ["ташкент", 69.3, 41.3], ["самарканд", 67, 39.7], ["кыргыз", 74.6, 41.2], ["киргиз", 74.6, 41.2],
+    ["таджикистан", 69, 38.8], ["туркмени", 59, 39], ["германи", 10, 51], ["берлин", 13.4, 52.5], ["франци", 2.3, 46.6], ["париж", 2.35, 48.86],
+    ["итали", 12.5, 42.8], ["испани", -3.7, 40.4], ["британи", -1.5, 52.5], ["англи", -1.5, 52.5], ["лондон", -0.13, 51.5], ["польш", 19, 52],
+    ["египет", 30, 26.8], ["египт", 30, 26.8], ["сири", 38.5, 35], ["ирак", 44, 33], ["саудов", 45, 24], ["эмират", 54, 24], ["дубай", 55.3, 25.2],
+    ["коре", 127.8, 36.5], ["вьетнам", 106, 16], ["таиланд", 101, 15], ["индонези", 117, -2], ["филиппин", 122, 12.8], ["австрали", 134, -25],
+    ["бразили", -51.9, -14.2], ["аргентин", -64, -34], ["мексик", -102.5, 23.6], ["канад", -106, 56], ["чили", -71.5, -35.7], ["перу", -75, -9.2],
+    ["нигери", 8.7, 9.1], ["эфиопи", 40.5, 9.1], ["кени", 37.9, 0.02], ["африк", 20, 5], ["исланди", -19, 65], ["греци", 22, 39.1],
+    ["норвеги", 8.5, 60.5], ["швеци", 18.6, 60.1], ["финлянди", 25.7, 61.9], ["беларус", 27.9, 53.7], ["белорус", 27.9, 53.7], ["грузи", 43.4, 42.3],
+    ["армени", 45, 40.1], ["азербайджан", 47.6, 40.1], ["монголи", 103.8, 46.9], ["тайван", 121, 23.7], ["европ", 15, 50], ["гаити", -72.3, 19],
+    ["куб", -79.5, 21.5], ["непал", 84.1, 28.4], ["бангладеш", 90.4, 23.7], ["мьянм", 96, 21.9], ["аляск", -150, 64], ["гавай", -155.5, 19.9]
+  ];
+  var STOP = { "котор": 1, "сегод": 1, "сейча": 1, "будет": 1, "очень": 1, "можно": 1, "после": 1, "около": 1, "более": 1, "через": 1,
+               "между": 1, "время": 1, "говор": 1, "смотр": 1, "давай": 1, "здесь": 1, "какой": 1, "какие": 1, "news": 1, "about": 1 };
+  function stems(text) {
+    return String(text || "").toLowerCase().replace(/ё/g, "е").split(/[^a-zа-я0-9-]+/).filter(function (w) { return w.length >= 5; })
+      .map(function (w) { return w.slice(0, 5); }).filter(function (s) { return !STOP[s]; });
+  }
+  function earthHear(text) {
+    if (!earthOn || !text) return;
+    var words = String(text).toLowerCase().replace(/ё/g, "е").split(/[^a-zа-я0-9-]+/).filter(Boolean);
+    var mine = {}; stems(text).forEach(function (s) { mine[s] = 1; });
+    var best = null, bestS = 1;                                             // 1) событие, о котором речь
+    evList.forEach(function (e) {
+      var seen = {}, s = 0;
+      stems(e.title + " " + (e.detail || "")).forEach(function (w) { if (mine[w] && !seen[w]) { seen[w] = 1; s++; } });
+      if (s > bestS) { bestS = s; best = e; }
+    });
+    if (best) { earthLook(best.lon, best.lat, 25); return; }
+    for (var i = 0; i < PLACES.length; i++) {                               // 2) страна или город
+      var p = PLACES[i], hit = p[0].length <= 4 ? words.indexOf(p[0]) >= 0 || words.some(function (w) { return w.indexOf(p[0]) === 0 && w.length <= p[0].length + 3; })
+                                                : words.some(function (w) { return w.indexOf(p[0]) === 0; });
+      if (hit) { earthLook(p[1], p[2], 25); return; }
+    }
+  }
+  window.chloeEarthHear = earthHear;
+
+  var _lk = new THREE.Vector3(), _lkP = new THREE.Vector3();
+  function angWrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+  function earthUpdate(dt) {
+    earth.scale.copy(shell.scale);                                          // дышит вместе с мозгом
+    if (look && Date.now() > look.until) { look = null; dropMesh(lookRipple); lookRipple = null; }
+    if (look) {
+      // куда смотрит камера в системе наклонённого шара — туда и разворачиваем место
+      camera.getWorldPosition(_lk); earth.worldToLocal(_lk); _lk.normalize();
+      _lkP.copy(llVec(look.lon, look.lat, 1));
+      var want = Math.atan2(_lk.x, _lk.z) - Math.atan2(_lkP.x, _lkP.z);
+      earthSpin.rotation.y += angWrap(want - earthSpin.rotation.y) * Math.min(1, dt * 2.2);
+      var tilt = clamp(look.lat * Math.PI / 180 * 0.85, -0.7, 0.95);
+      earth.rotation.x += (tilt - earth.rotation.x) * Math.min(1, dt * 1.8);
+    } else {
+      earthSpin.rotation.y += dt * 0.06;
+      earth.rotation.x += (EARTH_TILT - earth.rotation.x) * Math.min(1, dt * 0.8);
+    }
+    if (!evLabels.length) return;
+    var clean = document.body.classList.contains("clean"), sp = {};
     evLabels.forEach(function (l) {
-      _ev.copy(l.v); earthSpin.localToWorld(_ev);
-      _evN.copy(l.v); earthSpin.localToWorld(_evN.add(l.v)); _evN.sub(_ev).normalize();   // нормаль в мире
-      var facing = _evN.dot(_evC.clone().sub(_ev).normalize());
-      _ev.project(camera);
-      l.show = !clean && facing > 0.25 && _ev.z < 1;
-      l.x = Math.round((_ev.x + 1) / 2 * W); l.y = Math.round((1 - _ev.y) / 2 * H);
+      evScreen(l.v, sp);
+      l.show = !clean && sp.facing > 0.25 && sp.z < 1;
+      l.x = sp.x; l.y = sp.y;
     });
     var taken = [];                                                          // подписи не налезают друг на друга
     evLabels.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (l) {
@@ -1199,6 +1428,7 @@
       }
       l.el.style.left = l.x + "px"; l.el.style.top = y + "px";
       l.el.style.opacity = l.show ? 0.9 : 0;
+      l.el.style.pointerEvents = l.show ? "auto" : "none";
     });
   }
 
@@ -2548,6 +2778,7 @@
     if (wasPinch || moved > 6 || document.body.classList.contains("wall")) return;
     var rect = el.getBoundingClientRect();
     var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (window.chloeEarthPick && window.chloeEarthPick(mx, my)) return;   // метка события на глобусе — её карточка
     var best = null, bestD = 18 * 18, sp = { x: 0, y: 0, z: 0 }, t = now();
     for (var i = 0; i < nCount; i++) {
       if (neur2Data[i * 4 + 2] < 0.3) continue;
@@ -4498,10 +4729,12 @@
   window.chloeReply = function (text) {         // Chloe говорит: текст под мозгом, состояние «говорит» до chloeState("idle")
     touch(); setState("speaking");
     replyEl.classList.remove("heard"); showReply(text); replyEl.style.opacity = 1;
+    if (window.chloeEarthHear) window.chloeEarthHear(text);   // говорит о месте — глобус поворачивается туда
   };
   window.chloeHeard = function (text) {          // что Chloe услышала
     touch();
     replyEl.classList.add("heard"); scrambleReply("«" + text + "»"); replyEl.style.opacity = 1;
+    if (window.chloeEarthHear) window.chloeEarthHear(text);
   };
   window.chloeEnsure = function (name, type, desc, zone) {   // навык есть — ничего; нет — вырастить
     for (var i = 0; i < nCount; i++) if (neurons[i].name === name) return neurons[i].id;
