@@ -8,7 +8,7 @@
 from ..brain import brain
 from ..settings import settings
 
-WINDOWS = {"terminal": "терминал", "files": "файлы", "projects": "проекты", "inbox": "входящие", "palette": "поиск по функциям"}
+WINDOWS = {"terminal": "терминал", "files": "файлы", "projects": "проекты", "inbox": "входящие", "show": "показ", "palette": "поиск по функциям"}
 LAYOUTS = ("Работа", "Студия", "Тишина")
 MAX_BUTTONS = 12
 DEFAULT_BUTTONS = [

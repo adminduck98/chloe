@@ -35,7 +35,7 @@ CATEGORIES = {
     "files_change": ("Файлы: изменение", "создавать, менять, перемещать, удалять", {"write_text_file", "create_folder", "move_path", "copy_path", "delete_path", "undo_change"}, "allow"),
     "commands":     ("Команды", "команды терминала", {"run_command"}, "allow"),
     "control":      ("Мышь и клавиатура", "клики, печать, клавиши, окна, буфер обмена", {"mouse_click", "type_text", "press_keys", "scroll", "window", "clipboard"}, "allow"),
-    "internet":     ("Интернет", "поиск, сайты, YouTube, скачивание", {"web_search", "read_web_page", "open_url", "play_youtube", "download_file", "weather"}, "allow"),
+    "internet":     ("Интернет", "поиск, сайты, YouTube, скачивание", {"web_search", "read_web_page", "show", "open_url", "play_youtube", "download_file", "weather"}, "allow"),
     "telegram":     ("Telegram", "читать и отправлять сообщения", {"tg_read", "tg_unread", "tg_send"}, "allow"),
     "phone":        ("Телефон", "экран, нажатия, приложения и ссылки на телефоне Android", {"phone"}, "allow"),
     "home":         ("Умный дом", "Home Assistant: смотреть и управлять устройствами (важные — с вопросом)", {"home", "devices"}, "allow"),

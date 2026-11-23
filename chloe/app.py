@@ -345,6 +345,27 @@ class Api:
         ok, message = changes.undo(int(cid), by="окно")
         return {"ok": ok, "message": message}
 
+    def country_show(self, name):
+        """Глобус: нажали на страну — её свежие новости и их разбор в окне «Показ»."""
+        from . import showcase
+
+        try:
+            shown = showcase.country(str(name))
+        except Exception as e:
+            return {"error": "Не получилось: {}".format(e), "title": str(name)}
+        showcase.remember(shown)
+        return shown
+
+    def show_open(self, url):
+        """Окно «Показ»: открыть страницу в браузере — только ту, что сейчас была показана."""
+        from . import showcase
+        from .tools.system import tool_open_url
+
+        if str(url) not in showcase.SHOWN:
+            return False
+        tool_open_url({"url": str(url)})
+        return True
+
     def open_folder(self, path):
         """Показать папку в файловом менеджере — только если это папка с изменением из списка."""
         known = {c["folder"] for c in changes.list(500)}

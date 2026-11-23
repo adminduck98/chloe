@@ -10,14 +10,14 @@ from .. import skillbook
 from ..journal import journal
 from ..permissions import permissions
 from ..signals import seen_text, state
-from . import access, calendar, controls, media, money, selfcheck, links, sim, sec, improve, center, conn, flows, team, task, goal, hints, myvoice, pics, house, world as world_mod, news as news_mod, social as social_mod, phone, desktop, files, kb, learn, transcribe, projects, remember, youtube as youtube_mod, mediaserver, remind, replay, screen, skill, system, talk, tg, ui, undo, weather, web
+from . import access, calendar, controls, media, money, selfcheck, links, sim, sec, improve, center, conn, flows, team, task, goal, hints, myvoice, pics, house, world as world_mod, news as news_mod, social as social_mod, phone, desktop, files, kb, learn, transcribe, projects, remember, youtube as youtube_mod, mediaserver, remind, replay, screen, show, skill, system, talk, tg, ui, undo, weather, web
 from ..secret import redact
 from .. import usage as usage_mod
 from .. import report as report_mod
 from .. import vision as vision_mod
 
 HANDLERS = {name[5:]: getattr(mod, name)
-            for mod in (screen, system, controls, desktop, files, undo, web, weather, remind, tg, remember, replay, skill, projects, talk, usage_mod, report_mod, learn, vision_mod, kb, access, transcribe, calendar, phone, media, news_mod, money, social_mod, selfcheck, links, world_mod, sim, sec, improve, center, conn, flows, team, task, goal, hints, myvoice, pics, house, youtube_mod, mediaserver, ui) for name in dir(mod) if name.startswith("tool_")}
+            for mod in (screen, system, controls, desktop, files, undo, web, weather, remind, tg, remember, replay, skill, projects, talk, usage_mod, report_mod, learn, vision_mod, kb, access, transcribe, calendar, phone, media, news_mod, money, social_mod, selfcheck, links, world_mod, sim, sec, improve, center, conn, flows, team, task, goal, hints, myvoice, pics, house, youtube_mod, mediaserver, ui, show) for name in dir(mod) if name.startswith("tool_")}
 
 
 # Навыки в мозге для каждого инструмента: (имя, описание, зона)
@@ -89,6 +89,7 @@ SKILLS = {
     "list_knowledge": ("База знаний", "", "Знания"),
     "forget_document": ("База знаний", "", "Знания"),
     "read_web_page": ("Поиск в интернете", "", "Интернет"),
+    "show": ("Показ", "Показывает на экране новость или тему из интернета: фото, текст, данные — в мини-окне", "Интернет"),
     "volume": ("Громкость", "Делает громче, тише, выключает звук", "Компьютер"),
     "brightness": ("Яркость", "Меняет яркость экрана", "Компьютер"),
     "list_windows": ("Окна", "Переключает, закрывает, сворачивает и разворачивает окна", "Компьютер"),
@@ -166,6 +167,15 @@ TOOLS = [
     {"name": "web_search", "description": "Поиск в интернете: заголовки, ссылки, краткое описание.",
      "input_schema": schema({"query": S, "count": {"type": "integer"}}, ["query"])},
     {"name": "read_web_page", "description": "Прочитать текст веб-страницы по ссылке.", "input_schema": schema({"url": S}, ["url"])},
+    {"name": "show", "description": "Показать на экране, в мини-окне «Показ»: фото, заголовок, текст и данные из интернета. Используй, "
+                                    "когда просят «покажи», «открой эту новость», «покажи, что там случилось», «покажи фото …». "
+                                    "url — страница (только адрес из поиска, новостей или слов пользователя); query — тема: сама найдёт "
+                                    "свежую новость и фото по теме; text — свой пересказ вместо текста страницы (после web_search/"
+                                    "read_web_page); facts — короткие факты списком (цифры, даты, кто, где); title — свой заголовок. "
+                                    "После показа скажи голосом 2–3 фразы о главном, не читай всё.",
+     "input_schema": schema({"url": S, "query": S, "title": S, "text": S, "country": {"type": "string", "description": "страна — «что происходит в Японии», «покажи новости Бразилии»: выделит её на глобусе, соберёт свежие новости (русские и мировые) и разберёт их: главное, темы, настроение, что дальше; фото к новостям"},
+                             "facts": {"type": "array", "items": {"type": "string"}},
+                             "images": {"type": "array", "items": {"type": "string"}, "description": "адреса фото, если уже нашла"}})},
     {"name": "project_overview", "description": "Где проект сейчас: задачи (в работе, сделать, сделано), решения, идеи и цели, "
                                                 "состояние кода в git/GitHub и документы о проекте из базы знаний. «Продолжим проект X», "
                                                 "«что по проекту», «что дальше» — сначала это, потом предложи ОДИН следующий шаг.",
@@ -413,14 +423,14 @@ TOOLS = [
      "input_schema": schema({"action": {"type": "string", "enum": ["review", "propose", "list", "show", "apply", "reject", "undo"]},
                              "number": {"type": "integer"}, "id": {"type": "integer"}, "days": {"type": "integer"}})},
     {"name": "ui", "description": "Своё окно на компьютере. open/close/toggle window: terminal, files (path — какую папку показать), "
-                                  "projects, inbox (входящие), palette (поиск по функциям) — «открой терминал», «покажи Загрузки», "
+                                  "projects, inbox (входящие), show (окно «Показ» — что показывала последним), palette (поиск по функциям) — «открой терминал», «покажи Загрузки», "
                                   "«закрой проекты»; close_all — «закрой всё лишнее»; layout name — раскладка экрана: Работа "
                                   "(терминал, файлы, проекты), Студия (файлы и входящие), Тишина (только мозг) или сохранённая; "
                                   "save_layout name — запомнить, как стоят окна; add_button label request — быстрая кнопка внизу окна: "
                                   "нажатие передаёт тебе request («сделай кнопку Отчёт: отчёт за неделю»); remove_button label; list_buttons.",
      "input_schema": schema({"action": {"type": "string", "enum": ["open", "close", "toggle", "close_all", "layout", "save_layout",
                                                                   "add_button", "remove_button", "list_buttons"]},
-                             "window": {"type": "string", "enum": ["terminal", "files", "projects", "inbox", "palette"]},
+                             "window": {"type": "string", "enum": ["terminal", "files", "projects", "inbox", "show", "palette"]},
                              "path": S, "name": S, "label": S, "request": S}, ["action"])},
     {"name": "actions", "description": "Action Center. view: summary — что делаю сейчас, что ждёт решения (вопрос «да/нет», улучшения, "
                                        "посты), что скоро, сколько сделано и ошибок сегодня; now; waiting; today — все шаги за сегодня; "
@@ -663,7 +673,7 @@ def repeat_key(name, args):
         return name + ":" + str(args)
 
 
-URL_SOURCES = {"web_search", "read_web_page", "play_youtube", "ask_knowledge", "tg_read", "tg_unread", "read_text_file",
+URL_SOURCES = {"web_search", "read_web_page", "show", "play_youtube", "ask_knowledge", "tg_read", "tg_unread", "read_text_file",
                "conversation_log", "project_overview", "list_knowledge"}
 
 

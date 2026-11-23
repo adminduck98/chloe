@@ -1111,8 +1111,125 @@
   findBtn.onclick = function () { openPalette(); };
   dock.insertBefore(findBtn, dock.firstChild);
 
+  // ================================================================ ПОКАЗ: «покажи мне» — фото, текст и данные из интернета
+  var show = makeWin("wbShow", "Показ", "Показ", function () {
+    var w = Math.min(560, vw() - 80);
+    return { x: Math.max(40, vw() - w - 40), y: 80, w: w, h: Math.max(320, Math.min(720, vh() - 160)) };
+  });
+  show.tools.innerHTML = "<button data-s='prev' title='Предыдущее'>←</button><button data-s='next' title='Следующее'>→</button>" +
+    "<button data-s='site' title='Открыть страницу в браузере'>на сайте ↗</button>";
+  show.body.innerHTML = "<div id='wbShowIn'></div>";
+  css.textContent += [
+    "#wbShowIn { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }",
+    ".shHero { position: relative; background: #050505; border-bottom: 1px solid var(--line); }",
+    ".shHero img { display: block; width: 100%; max-height: 46vh; object-fit: contain; background: #050505; }",
+    ".shHero .src { position: absolute; right: 8px; bottom: 6px; font-size: 10px; letter-spacing: .08em; color: var(--iron);",
+    "  background: rgba(0,0,0,.6); padding: 2px 6px; }",
+    ".shThumbs { display: flex; gap: 6px; padding: 8px 14px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin; }",
+    ".shThumbs img { flex: none; width: 74px; height: 50px; object-fit: cover; opacity: .55; cursor: pointer; border: 1px solid transparent; }",
+    ".shThumbs img:hover { opacity: .85; } .shThumbs img.on { opacity: 1; border-color: var(--coral); }",
+    ".shText { padding: 14px 16px 18px; }",
+    ".shMeta { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--iron); margin-bottom: 8px; }",
+    ".shTitle { color: var(--ink); font-size: 19px; line-height: 1.25; letter-spacing: -.01em; margin: 0 0 10px; }",
+    ".shLead { color: var(--ink); line-height: 1.55; margin: 0 0 10px; }",
+    ".shText p { color: var(--bone); line-height: 1.6; margin: 0 0 10px; }",
+    ".shFacts { list-style: none; padding: 0; margin: 12px 0 0; border-top: 1px solid var(--line); }",
+    ".shFacts li { padding: 7px 0 7px 14px; border-bottom: 1px solid #161616; position: relative; color: var(--ink); }",
+    ".shNews { margin: 16px 0 0; } .shNews .h { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--iron); margin-bottom: 4px; }",
+    ".shNews a { display: block; padding: 7px 0; border-bottom: 1px solid #161616; color: var(--bone); text-decoration: none; cursor: pointer; line-height: 1.45; }",
+    ".shNews a:hover { color: var(--ink); } .shNews a i { font-style: normal; color: var(--iron); font-size: 11px; margin-left: 6px; }",
+    ".shMood { display: inline-block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 2px 8px; margin: 0 0 10px;",
+    "  border: 1px solid var(--line); color: var(--bone); }",
+    ".shMood.alarm { border-color: var(--coral); color: var(--coral); }",
+    ".shTheme { padding: 10px 0 10px 12px; border-left: 2px solid var(--coral); margin: 10px 0; background: rgba(255,255,255,.02); }",
+    ".shTheme b { display: block; color: var(--ink); font-weight: 500; margin-bottom: 3px; }",
+    ".shTheme span { color: var(--bone); line-height: 1.55; }",
+    ".shTheme .refs { margin-top: 5px; font-size: 11px; color: var(--iron); } .shTheme .refs a { color: var(--iron); cursor: pointer; margin-right: 6px; border-bottom: 1px solid var(--line); }",
+    ".shTheme .refs a:hover { color: var(--ink); }",
+    ".shWatch { color: var(--ink); margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); line-height: 1.5; }",
+    ".shWatch::before { content: 'Дальше смотреть: '; color: var(--iron); }",
+    ".shNews a.hl { color: var(--ink); background: rgba(255,90,80,.08); }",
+    ".shNews a b { color: var(--iron); font-weight: 400; margin-right: 6px; }",
+    ".shFacts li::before { content: ''; position: absolute; left: 0; top: 14px; width: 5px; height: 5px; background: var(--coral); }",
+    ".shWait { padding: 40px 16px; color: var(--iron); text-align: center; }",
+    ".shWait b { display: block; color: var(--ink); font-weight: 400; margin-top: 6px; }",
+    "#wbShow.loading .shWait::after { content: ''; display: block; width: 40px; height: 1px; margin: 16px auto 0; background: var(--coral);",
+    "  animation: shRun 1.2s ease-in-out infinite; }",
+    "@keyframes shRun { 0% { transform: translateX(-60px); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateX(60px); opacity: 0; } }"
+  ].join("\n");
+  var showIn = show.body.querySelector("#wbShowIn"), shState = { list: [], at: -1, pic: 0 };
+  function shDate(s) {
+    if (!s) return "";
+    var d = new Date(s);
+    if (isNaN(d)) return String(s).slice(0, 20);
+    return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }) + (s.length > 10 ? ", " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) : "");
+  }
+  function shRender() {
+    var o = shState.list[shState.at];
+    show.el.classList.toggle("loading", !!(o && o.loading));
+    show.tools.querySelector("[data-s=prev]").disabled = shState.at <= 0;
+    show.tools.querySelector("[data-s=next]").disabled = shState.at >= shState.list.length - 1;
+    show.tools.querySelector("[data-s=site]").hidden = !(o && o.url);
+    if (!o) { showIn.innerHTML = "<div class='shWait'>Скажите Chloe «покажи …» — новость, место, тему.<b>Фото и текст появятся здесь.</b></div>"; show.sub.textContent = ""; return; }
+    show.sub.textContent = o.title || "";
+    if (o.loading) { showIn.innerHTML = "<div class='shWait'>Ищу и собираю<b>" + esc(o.title || "") + "</b></div>"; return; }
+    if (o.error) { showIn.innerHTML = "<div class='shWait wbErr'>" + esc(o.error) + "</div>"; return; }
+    var pics = o.images || [], k = Math.min(shState.pic, pics.length - 1), h = "";
+    if (pics.length) {
+      h += "<div class='shHero'><img src='" + pics[k] + "' alt=''>" +
+        "<span class='src'>" + (k < (o.own || 0) ? esc(o.site || "со страницы") : "фото по теме из поиска") + "</span></div>";
+      if (pics.length > 1) h += "<div class='shThumbs'>" + pics.map(function (p, i) { return "<img data-k='" + i + "' class='" + (i === k ? "on" : "") + "' src='" + p + "' alt=''>"; }).join("") + "</div>";
+    }
+    h += "<div class='shText'><div class='shMeta'>" + esc([o.site, shDate(o.when)].filter(Boolean).join(" · ")) + "</div>" +
+      "<h2 class='shTitle'>" + esc(o.title || "") + "</h2>" +
+      (o.analysis && o.analysis.mood ? "<span class='shMood" + (/трев|напряж/i.test(o.analysis.mood) ? " alarm" : "") + "'>" + esc(o.analysis.mood) + "</span>" : "") +
+      (o.lead ? "<p class='shLead'>" + esc(o.lead) + "</p>" : "") +
+      (o.analysis ? (o.analysis.themes || []).map(function (t) {
+        return "<div class='shTheme'><b>" + esc(t.title) + "</b><span>" + esc(t.text) + "</span>" +
+          ((t.news || []).length ? "<div class='refs'>новости: " + t.news.map(function (k) { return "<a data-ref='" + (k - 1) + "'>" + k + "</a>"; }).join("") + "</div>" : "") + "</div>";
+      }).join("") + (o.analysis.watch ? "<p class='shWatch'>" + esc(o.analysis.watch) + "</p>" : "") : "") +
+      (o.paras || []).map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
+      ((o.facts || []).length ? "<ul class='shFacts'>" + o.facts.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" : "") +
+      ((o.news || []).length ? "<div class='shNews'><div class='h'>Свежие новости</div>" + o.news.map(function (n, i) {
+        return "<a data-n='" + i + "'>" + (o.analysis ? "<b>" + (i + 1) + "</b>" : "") + esc(n.title) + "<i>" + esc([n.source, n.when ? shDate(new Date(n.when * 1000).toISOString()) : ""].filter(Boolean).join(" · ")) + "</i></a>";
+      }).join("") + "</div>" : "") + "</div>";
+    showIn.innerHTML = h;
+  }
+  showIn.addEventListener("click", function (e) {
+    var ref = e.target.closest(".refs a");
+    if (ref) {                                                                // номер новости в разборе — подсветить её в списке
+      var row = showIn.querySelector(".shNews a[data-n='" + ref.dataset.ref + "']");
+      showIn.querySelectorAll(".shNews a.hl").forEach(function (x) { x.classList.remove("hl"); });
+      if (row) { row.classList.add("hl"); row.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      return;
+    }
+    var n = e.target.closest(".shNews a"), o = shState.list[shState.at];
+    if (n && o && o.news && api() && api().show_open) { api().show_open(o.news[+n.dataset.n].link); return; }
+    var t = e.target.closest(".shThumbs img"); if (!t) return;
+    shState.pic = +t.dataset.k; var keep = showIn.scrollTop; shRender(); showIn.scrollTop = keep;
+  });
+  show.tools.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var o = shState.list[shState.at];
+    if (b.dataset.s === "prev" && shState.at > 0) { shState.at--; shState.pic = 0; shRender(); }
+    if (b.dataset.s === "next" && shState.at < shState.list.length - 1) { shState.at++; shState.pic = 0; shRender(); }
+    if (b.dataset.s === "site" && o && o.url && api() && api().show_open) api().show_open(o.url);
+  });
+  show.onOpen = function () { shRender(); };
+  window.chloeShow = function (o) {
+    o = o || {};
+    var last = shState.list[shState.list.length - 1];
+    if (last && (last.loading || last.error)) shState.list.pop();           // «ищу…» заменяется готовым
+    shState.list.push(o);
+    if (shState.list.length > 12) shState.list.shift();                     // в памяти окна — последние 12 показов
+    shState.at = shState.list.length - 1; shState.pic = 0;
+    setOpen(show, true);
+    shRender(); showIn.scrollTop = 0;
+    if (!o.loading && !o.error && !o.quiet && window.chloeEarthHear) window.chloeEarthHear((o.title || "") + " " + (o.lead || ""));   // глобус — к месту события
+  };
+
   // ================================================================ ОКНО ГОЛОСОМ: Python → chloeUI
-  var WIN_BY = { terminal: term, files: files, projects: proj, inbox: inbox };
+  var WIN_BY = { terminal: term, files: files, projects: proj, inbox: inbox, show: show };
   window.chloeUI = function (o) {
     o = o || {};
     if (o.action === "buttons") { qState.items = o.items || []; qRender(); return; }

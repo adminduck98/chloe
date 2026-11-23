@@ -232,7 +232,7 @@ REGISTRY = [
     Connector("phone", "Телефон Android", "экран, нажатия, приложения, ссылки и текст на телефоне (adb)", {"phone"},
               status=_phone_status, check=_phone_check, connect_hint="кабель или «Отладка по Wi-Fi»"),
     Connector("internet", "Интернет", "поиск, страницы, новости, мир, погода, скачивание, YouTube",
-              {"web_search", "read_web_page", "news", "world", "weather", "download_file", "play_youtube", "open_url", "morning_brief"},
+              {"web_search", "read_web_page", "show", "news", "world", "weather", "download_file", "play_youtube", "open_url", "morning_brief"},
               check=_internet_check),
     Connector("qwen_media", "Qwen: картинки, видео, ролики", "рисовать, делать видео и ролики (кредиты Token Plan)",
               {"create_media", "make_film"}, status=_qwen_status),

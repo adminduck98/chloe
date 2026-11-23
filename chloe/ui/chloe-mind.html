@@ -1051,64 +1051,176 @@
   }));
   earthRim.frustumCulled = false; earth.add(earthRim);
   earthRim.renderOrder = -1;
-  function landRings() {
-    return (window.WORLD_LAND || []).map(function (r) {
-      var mn = 999, mx = -999, lo = 99;
-      r.forEach(function (q) { mn = Math.min(mn, q[0]); mx = Math.max(mx, q[0]); lo = Math.min(lo, q[1]); });
-      if (mx - mn > 300 && lo < -60) r = r.concat([[180, -90], [-180, -90]]);   // Антарктида — замкнуть через полюс
-      var b = [180, 90, -180, -90];
-      r.forEach(function (q) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); });
-      return { r: r, b: b };
+  // суша — страны мира (world-countries.js, Natural Earth); нет файла стран — материки из world-land.js без границ
+  var CTRY = [], ctryRings = [];
+  function ringBox(r) {
+    var b = [180, 90, -180, -90];
+    r.forEach(function (q) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); });
+    return b;
+  }
+  function makeRings() {
+    CTRY = window.WORLD_COUNTRIES || [];
+    ctryRings = [];
+    if (CTRY.length) {
+      CTRY.forEach(function (c, ci) {
+        var best = null, size = -1;
+        c.r.forEach(function (r) {
+          var b = ringBox(r); ctryRings.push({ r: r, b: b, ci: ci });
+          var s = (b[2] - b[0]) * (b[3] - b[1]); if (s > size) { size = s; best = b; }
+        });
+        c.center = best ? [(best[0] + best[2]) / 2, (best[1] + best[3]) / 2] : [0, 0];   // центр самого большого куска
+      });
+      return;
+    }
+    (window.WORLD_LAND || []).forEach(function (r) {
+      var b = ringBox(r);
+      if (b[2] - b[0] > 300 && b[1] < -60) r = r.concat([[180, -90], [-180, -90]]);   // Антарктида — замкнуть через полюс
+      ctryRings.push({ r: r, b: ringBox(r), ci: -2 });
     });
   }
-  function onLand(rings, lon, lat) {
+  function inRing(r, lon, lat) {
     var inside = false;
-    rings.forEach(function (R) {
-      if (lon < R.b[0] || lon > R.b[2] || lat < R.b[1] || lat > R.b[3]) return;
-      var r = R.r;
-      for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
-        var xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
-        if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
-      }
-    });
+    for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+      var xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+    }
     return inside;
   }
+  // какая страна в точке: номер, -2 — суша без данных о странах, -1 — океан
+  function countryAt(lon, lat) {
+    for (var k = 0; k < ctryRings.length; k++) {
+      var R = ctryRings[k];
+      if (lon < R.b[0] || lon > R.b[2] || lat < R.b[1] || lat > R.b[3]) continue;
+      if (inRing(R.r, lon, lat)) return R.ci;
+    }
+    return -1;
+  }
+  function ringLines(rings, rad) {
+    var cp = [];
+    rings.forEach(function (r) {
+      for (var k = 1; k < r.length; k++) {
+        if (Math.abs(r[k][0] - r[k - 1][0]) > 90) continue;                 // шов на линии смены дат
+        var a = llVec(r[k - 1][0], r[k - 1][1], rad), b = llVec(r[k][0], r[k][1], rad);
+        cp.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(cp), 3));
+    return g;
+  }
+  function lineMat(rgb, alpha) {
+    return new THREE.ShaderMaterial({
+      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: ["varying float vA;", FACE_GLSL, "void main(){ vA = smoothstep(-0.02, 0.35, faceOf(position)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n"),
+      fragmentShader: "uniform float uBright; varying float vA; void main(){ float a = " + alpha.toFixed(3) + " * vA * uBright; gl_FragColor = vec4(vec3(" + rgb + ") * a, a); }"
+    });
+  }
+  earthUni.uSel = { value: -9 }; earthUni.uHov = { value: -9 };
   function buildEarth() {
-    var rings = landRings(), N = 60000, pos = [], seed = [], land = [];
+    makeRings();
+    var N = 60000, pos = [], seed = [], land = [];
     for (var i = 0; i < N; i++) {                                           // равномерно по шару (спираль Фибоначчи)
       var y = 1 - (i + 0.5) / N * 2, th = i * 2.399963229728653, lat = Math.asin(y) * 180 / Math.PI;
       var lon = ((th * 180 / Math.PI) % 360 + 540) % 360 - 180;
-      var isLand = onLand(rings, lon, lat);
-      if (!isLand && i % 6) continue;                                       // океан — редкой еле видной россыпью
+      var ci = countryAt(lon, lat);
+      if (ci === -1 && i % 6) continue;                                     // океан — редкой еле видной россыпью
       var v = llVec(lon, lat, EARTH_R);
-      pos.push(v.x, v.y, v.z); seed.push(Math.random()); land.push(isLand ? 1 : 0);
+      pos.push(v.x, v.y, v.z); seed.push(Math.random()); land.push(ci);
     }
     var g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
     g.setAttribute("aSeed", new THREE.BufferAttribute(new Float32Array(seed), 1));
-    g.setAttribute("aLand", new THREE.BufferAttribute(new Float32Array(land), 1));
+    g.setAttribute("aC", new THREE.BufferAttribute(new Float32Array(land), 1));
     var dots = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: [
-        "uniform float uPixel; uniform float uTime; attribute float aSeed; attribute float aLand; varying float vA; varying vec3 vC;",
+        "uniform float uPixel; uniform float uTime; uniform float uSel; uniform float uHov; attribute float aSeed; attribute float aC; varying float vA; varying vec3 vC;",
         FACE_GLSL,
         "void main(){",
         "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
         "  float face = faceOf(position);",                                  // к нам — ярко, обратная сторона — еле видна
-        "  float tw = 0.75 + 0.25 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0);",
-        "  float land = aLand + (1.0 - aLand) * 0.18;",
+        "  float isLand = step(-1.5, aC) * (1.0 - step(-1.5, -aC) * step(aC, -0.5));",   // -1 — океан
+        "  float sel = (1.0 - step(0.5, abs(aC - uSel))) * step(-0.5, aC);",              // выбранная страна
+        "  float hov = (1.0 - step(0.5, abs(aC - uHov))) * step(-0.5, aC) * (1.0 - sel);", // под мышью
+        "  float tw = 0.88 + 0.12 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0);",
+        "  float land = isLand * (1.4 + 0.6 * hov + 0.5 * sel) + (1.0 - isLand) * 0.08;",
         "  vA = mix(0.06, 1.0, smoothstep(-0.15, 0.55, face)) * tw * land;",
-        "  vC = aLand > 0.5 ? vec3(0.9, 0.93, 1.0) : vec3(0.55, 0.65, 0.85);",
-        "  gl_PointSize = min((aLand > 0.5 ? 1.7 : 1.2) * uPixel * (4.5 / -mv.z), 4.0 * uPixel);",
+        "  vC = sel > 0.5 ? vec3(1.0, 0.45, 0.4) : isLand > 0.5 ? vec3(0.9, 0.93, 1.0) : vec3(0.55, 0.65, 0.85);",
+        "  gl_PointSize = min((isLand > 0.5 ? 2.4 + 0.7 * sel : 1.1) * uPixel * (4.5 / -mv.z), 6.0 * uPixel);",
         "  gl_Position = projectionMatrix * mv;",
         "}"].join("\n"),
       fragmentShader: "uniform float uBright; varying float vA; varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; float a = smoothstep(0.5, 0.1, r) * vA * uBright * 0.9; gl_FragColor = vec4(vC * a, a); }"
     }));
     dots.frustumCulled = false;
     earthSpin.add(dots);
+    // границы всех стран и берега — тонкой линией, чтобы карта читалась с первого взгляда
+    var lines = new THREE.LineSegments(ringLines(ctryRings.map(function (R) { return R.r; }), EARTH_R * 1.002), lineMat("0.86, 0.9, 1.0", 0.7));
+    lines.frustumCulled = false;
+    earthSpin.add(lines);
   }
-  if (window.WORLD_LAND) buildEarth();
-  else { var lsc = document.createElement("script"); lsc.src = "world-land.js"; lsc.onload = buildEarth; document.head.appendChild(lsc); }
+  function loadScript(src, done) { var s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = done; document.head.appendChild(s); }
+  if (window.WORLD_COUNTRIES) buildEarth();
+  else loadScript("world-countries.js", function () { if (window.WORLD_COUNTRIES || window.WORLD_LAND) buildEarth(); else loadScript("world-land.js", buildEarth); });
+
+  // выбор страны: навели — подсветка и название; нажали — страна выделена, глобус к ней, подробно — в окне «Показ»
+  var selC = -1, selLines = null, ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _hit = new THREE.Vector3(), _sph = new THREE.Sphere();
+  function lonLatAt(mx, my) {
+    var W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
+    _ndc.set(mx / W * 2 - 1, -(my / H) * 2 + 1);
+    ray.setFromCamera(_ndc, camera);
+    earthSpin.getWorldPosition(_sph.center);
+    _sph.radius = EARTH_R * earth.scale.x * group.matrixWorld.getMaxScaleOnAxis();
+    if (!ray.ray.intersectSphere(_sph, _hit)) return null;
+    earthSpin.worldToLocal(_hit);
+    var r = _hit.length() || 1;
+    return [Math.atan2(_hit.x, _hit.z) * 180 / Math.PI, Math.asin(clamp(_hit.y / r, -1, 1)) * 180 / Math.PI];
+  }
+  var tip = document.createElement("div");
+  tip.style.cssText = "position:absolute;z-index:3;pointer-events:none;transform:translate(14px,-140%);font:400 12px var(--font,system-ui);" +
+    "color:#f0f0f0;text-shadow:0 0 6px #000,0 0 2px #000;letter-spacing:.02em;opacity:0;transition:opacity .15s;white-space:nowrap";
+  wrap.appendChild(tip);
+  var hovT = 0;
+  wrap.addEventListener("pointermove", function (e) {
+    if (e.buttons || !CTRY.length || document.body.classList.contains("wall") || e.target.closest(".mini,button,input")) {
+      earthUni.uHov.value = -9; tip.style.opacity = 0; return;
+    }
+    var now = performance.now(); if (now - hovT < 50) return; hovT = now;
+    var r0 = wrap.getBoundingClientRect(), mx = e.clientX - r0.left, my = e.clientY - r0.top, ll = lonLatAt(mx, my);
+    var ci = ll ? countryAt(ll[0], ll[1]) : -1;
+    earthUni.uHov.value = ci >= 0 ? ci : -9;
+    if (ci >= 0) { tip.textContent = CTRY[ci].n; tip.style.left = mx + "px"; tip.style.top = my + "px"; tip.style.opacity = 0.95; }
+    else tip.style.opacity = 0;
+  });
+  wrap.addEventListener("pointerleave", function () { earthUni.uHov.value = -9; tip.style.opacity = 0; });
+  function selectCountry(ci, ask) {
+    if (selLines) { dropMesh(selLines); selLines = null; }
+    selC = ci; earthUni.uSel.value = ci >= 0 ? ci : -9;
+    if (ci < 0) { look = null; dropMesh(lookRipple); lookRipple = null; return; }
+    var c = CTRY[ci];
+    selLines = new THREE.LineSegments(ringLines(c.r, EARTH_R * 1.004), lineMat("1.0, 0.5, 0.45", 0.95));
+    selLines.frustumCulled = false; earthSpin.add(selLines);
+    earthLook(c.center[0], c.center[1], 3600);                               // держим, пока страна выбрана
+    if (!ask) return;
+    var api = window.pywebview && window.pywebview.api;
+    if (!api || !api.country_show || !window.chloeShow) return;
+    window.chloeShow({ loading: true, title: c.n, quiet: true });
+    api.country_show(c.n).then(function (o) { if (selC === ci && window.chloeShow) window.chloeShow(Object.assign(o || {}, { quiet: true })); }).catch(function () {});
+  }
+  // нажатие мимо нейронов: по стране — выбрать её, по океану — снять выбор (вызывается из обработчика нажатий мозга)
+  window.chloeEarthCountry = function (mx, my) {
+    if (!CTRY.length) return false;
+    var ll = lonLatAt(mx, my); if (!ll) return false;
+    var ci = countryAt(ll[0], ll[1]);
+    if (ci < 0) { if (selC >= 0) selectCountry(-1); return false; }
+    selectCountry(ci === selC ? -1 : ci, ci !== selC);
+    return true;
+  };
+  // Python: «покажи Японию подробно» — выделить страну по названию
+  window.chloeCountry = function (name) {
+    var q = String(name || "").toLowerCase();
+    for (var i = 0; i < CTRY.length; i++) if (CTRY[i].n.toLowerCase() === q || CTRY[i].e.toLowerCase() === q) { selectCountry(i, false); return; }
+  };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && selC >= 0) selectCountry(-1); });
 
   // сетка широт и долгот — еле заметная, чтобы шар читался шаром
   (function () {
@@ -1384,7 +1496,13 @@
       if (s > bestS) { bestS = s; best = e; }
     });
     if (best) { earthLook(best.lon, best.lat, 25); return; }
-    for (var i = 0; i < PLACES.length; i++) {                               // 2) страна или город
+    var low = " " + words.join(" ") + " ";                                   // 2) страна — по названию в любом падеже
+    for (var ci = 0; ci < CTRY.length; ci++) {
+      var nm = CTRY[ci].n.toLowerCase().replace(/ё/g, "е");
+      var hitC = nm.length <= 5 ? low.indexOf(" " + nm + " ") >= 0 : low.indexOf(" " + nm.slice(0, Math.max(5, nm.length - 2))) >= 0;
+      if (hitC) { earthLook(CTRY[ci].center[0], CTRY[ci].center[1], 25); return; }
+    }
+    for (var i = 0; i < PLACES.length; i++) {                               // 3) город или страна из своего списка
       var p = PLACES[i], hit = p[0].length <= 4 ? words.indexOf(p[0]) >= 0 || words.some(function (w) { return w.indexOf(p[0]) === 0 && w.length <= p[0].length + 3; })
                                                 : words.some(function (w) { return w.indexOf(p[0]) === 0; });
       if (hit) { earthLook(p[1], p[2], 25); return; }
@@ -1392,19 +1510,27 @@
   }
   window.chloeEarthHear = earthHear;
 
-  var _lk = new THREE.Vector3(), _lkP = new THREE.Vector3();
+  var _lk = new THREE.Vector3(), _lkP = new THREE.Vector3(), _lkU = new THREE.Vector3(), _lkQ = new THREE.Quaternion();
   function angWrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
   function earthUpdate(dt) {
     earth.scale.copy(shell.scale);                                          // дышит вместе с мозгом
     if (look && Date.now() > look.until) { look = null; dropMesh(lookRipple); lookRipple = null; }
     if (look) {
-      // куда смотрит камера в системе наклонённого шара — туда и разворачиваем место
-      camera.getWorldPosition(_lk); earth.worldToLocal(_lk); _lk.normalize();
+      // место должно смотреть прямо в камеру: ищем наклон t (вокруг x) и поворот s (вокруг y), при которых
+      // Rx(t)·Ry(s)·p = d, где d — направление на камеру в системе родителя шара
+      camera.getWorldPosition(_lk); earth.parent.worldToLocal(_lk); _lk.sub(earth.position).normalize();
+      earth.parent.getWorldQuaternion(_lkQ); _lkU.set(0, 1, 0).applyQuaternion(_lkQ.invert());   // «вверх» экрана в системе шара
+      _lk.addScaledVector(_lkU, 0.5).normalize();                            // место — чуть выше ядра, чтобы ядро его не закрывало
       _lkP.copy(llVec(look.lon, look.lat, 1));
-      var want = Math.atan2(_lk.x, _lk.z) - Math.atan2(_lkP.x, _lkP.z);
+      var R = Math.hypot(_lk.y, _lk.z) || 1e-6, phi = Math.atan2(_lk.z, _lk.y), ac = Math.acos(clamp(_lkP.y / R, -1, 1));
+      // из двух решений берём то, где север остаётся наверху (наклон не больше ~80°), — шар не переворачивается
+      var cands = [angWrap(phi - ac), angWrap(phi + ac)].filter(function (t) { return Math.abs(t) < 1.4; });
+      var tilt = cands.length ? cands.reduce(function (a, b) { return Math.abs(a - earth.rotation.x) <= Math.abs(b - earth.rotation.x) ? a : b; })
+                              : clamp(angWrap(phi - ac), -1.4, 1.4);
+      var qx = _lk.x, qz = -_lk.y * Math.sin(tilt) + _lk.z * Math.cos(tilt);
+      var want = Math.atan2(qx, qz) - Math.atan2(_lkP.x, _lkP.z);
       earthSpin.rotation.y += angWrap(want - earthSpin.rotation.y) * Math.min(1, dt * 2.2);
-      var tilt = clamp(look.lat * Math.PI / 180 * 0.85, -0.7, 0.95);
-      earth.rotation.x += (tilt - earth.rotation.x) * Math.min(1, dt * 1.8);
+      earth.rotation.x += (tilt - earth.rotation.x) * Math.min(1, dt * 2.2);
     } else {
       earthSpin.rotation.y += dt * 0.06;
       earth.rotation.x += (EARTH_TILT - earth.rotation.x) * Math.min(1, dt * 0.8);
@@ -2797,6 +2923,7 @@
       showInfo(best);
       focusOn([best].concat(best.links.slice(0, 6).map(function (l) { return l.a === best ? l.b : l.a; })));
     }
+    else if (window.chloeEarthCountry) window.chloeEarthCountry(mx, my);   // мимо нейронов — страна на глобусе
   });
 
   // =======================================================

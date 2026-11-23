@@ -176,7 +176,7 @@ def format_topic(topic, items, failed, details=False, now=None):
     return "\n".join(lines)
 
 
-def search(query, limit=8):
+def search(query, limit=8, region="ru-ru"):
     """Новости на свою тему («про Tesla», «про курс сума») — поиск новостей DuckDuckGo."""
     try:
         from ddgs import DDGS
@@ -184,7 +184,7 @@ def search(query, limit=8):
         from duckduckgo_search import DDGS
     try:
         with DDGS() as d:
-            res = list(d.news(query, region="ru-ru", max_results=limit))
+            res = list(d.news(query, region=region, max_results=limit))
     except Exception as e:
         if "no results" in str(e).lower():
             return []
