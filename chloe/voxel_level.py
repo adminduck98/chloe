@@ -40,8 +40,11 @@ def blender_cmd():
     raise LevelError("нет Blender — поставьте: sudo apt install blender (или pip install bpy и CHLOE_BPY_PYTHON)")
 
 
-def render_frames(out_dir, w=540, h=960, fps=15, samples=12, only=None, progress=print):
+def render_frames(out_dir, w=540, h=960, fps=15, samples=12, only=None, progress=print, plan=None):
+    """plan — путь к файлу плана уровня (level_plan.Plan.save); без него — демо-уровень."""
     env = dict(os.environ, LV_W=str(w), LV_H=str(h), LV_FPS=str(fps), LV_SAMPLES=str(samples))
+    if plan:
+        env["LV_PLAN"] = str(plan)
     if only:
         env["LV_ONLY"] = ",".join(str(f) for f in only)
     cmd = blender_cmd() + [str(out_dir)]

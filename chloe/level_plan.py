@@ -6,6 +6,7 @@
 
 Единицы — плитки уровня (1 плитка = 1 кубик-блок). Героиня идёт по +X, земля — на высоте 0.
 """
+import json
 import math
 
 HERO_H = 2.6          # рост героини в плитках
@@ -19,8 +20,8 @@ DEMO_LEN = 74
 
 
 class Plan:
-    def __init__(self, features=None, length=None):
-        self.features = sorted(features or DEMO)
+    def __init__(self, features=None, length=None, seconds=None):
+        self.features = sorted(tuple(f) for f in (features or DEMO))
         self.length = length or DEMO_LEN
         self.portal_x = next(c for c, k, _ in self.features if k == "portal") + 0.5
         self.block = [(c, k) for c, k, _ in self.features if k == "block"]
@@ -28,6 +29,25 @@ class Plan:
         self.jumps = self._jumps()
         self.coins = self._coins()
         self.portal_t = WAIT + (self.portal_x - START) / SPEED
+        self.seconds = max(seconds or 0.0, self.portal_t + 2.6)      # длина ролика: после портала героиня машет
+
+    # --- план в файл и обратно (сцена в Blender читает его по пути из LV_PLAN) ---
+    def to_dict(self):
+        return {"features": [list(f) for f in self.features], "length": self.length, "seconds": self.seconds}
+
+    def save(self, path):
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(self.to_dict(), fh, ensure_ascii=False)
+        return path
+
+    @classmethod
+    def load(cls, path=None):
+        """План из файла; без файла — демо-уровень."""
+        if not path:
+            return cls()
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return cls(d["features"], d.get("length"), d.get("seconds"))
 
     # --- земля и препятствия ---
     def gaps(self):
@@ -93,6 +113,34 @@ class Plan:
             out.append({"coins": len(taken) + (1 if hit_at is not None else 0), "score": score, "block_hit": hit_at,
                         "taken": dict(taken), "new": new})
         return out
+
+
+# --- уровень из сценария: каждое действие — в момент, когда о нём говорит голос ---
+SIZES = {"coins": 3, "block": 0, "spikes": 2, "gap": 3, "pillar": 2}
+WIDTH = {"coins": 3, "block": 1, "spikes": 2, "gap": 3, "pillar": 1}
+SPACE = 5             # плиток между концом одного препятствия и началом следующего: прыжки не сливаются
+FIRST = 7             # первое препятствие не раньше: героиня успевает разбежаться
+
+
+def x_at(t):
+    """Где героиня в момент t (если её ничто не держит)."""
+    return START + SPEED * max(0.0, t - WAIT)
+
+
+def from_beats(beats, end):
+    """beats — [(секунда, вид)] по порядку; вид — coins | block | spikes | gap | pillar | portal | None (просто бежит).
+    end — когда кончается голос. Препятствие ставится туда, где героиня будет в эту секунду; если два слишком близко,
+    второе сдвигается дальше (тогда оно случится чуть позже слов). Портал — в конце, к последней фразе."""
+    feats, free = [], FIRST
+    for t, kind in beats:
+        if kind not in SIZES:
+            continue
+        col = max(free, int(round(x_at(t))) - (WIDTH[kind] // 2))
+        feats.append((col, kind, SIZES[kind]))
+        free = col + WIDTH[kind] + SPACE
+    portal = max(free, int(round(x_at(end - 1.2))))
+    feats.append((portal, "portal", 0))
+    return Plan(feats, portal + 9, end + 1.0)
 
 
 def ease(x):
