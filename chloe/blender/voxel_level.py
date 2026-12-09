@@ -534,6 +534,24 @@ def place_camera(t):
 r = scene.render
 r.engine = "CYCLES"
 scene.cycles.device = "CPU"
+if os.environ.get("CHLOE_BLENDER_GPU", "auto") != "cpu":                  # GPU: OptiX → CUDA → HIP/Metal, иначе CPU
+    try:
+        cprefs = bpy.context.preferences.addons["cycles"].preferences
+        for backend in ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"):
+            try:
+                cprefs.compute_device_type = backend
+            except TypeError:
+                continue
+            cprefs.get_devices()
+            gpus = [d for d in cprefs.devices if d.type == backend]
+            if gpus:
+                for d in cprefs.devices:
+                    d.use = d.type == backend
+                scene.cycles.device = "GPU"
+                print("LEVEL_DEVICE", backend, ", ".join(d.name for d in gpus))
+                break
+    except Exception as e:                                               # нет GPU — рендерим на CPU
+        print("LEVEL_DEVICE CPU", e)
 scene.cycles.samples = int(os.environ.get("LV_SAMPLES", 16))
 scene.cycles.max_bounces = 3
 scene.cycles.use_adaptive_sampling = True

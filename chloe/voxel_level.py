@@ -22,7 +22,8 @@ from . import level_plan as LP
 SCENE = pathlib.Path(__file__).parent / "blender" / "voxel_level.py"
 OUT_W, OUT_H = 1080, 1920
 FONTS = ("/usr/share/fonts/truetype/noto/NotoSans-Black.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+         "C:/Windows/Fonts/seguibl.ttf", "C:/Windows/Fonts/arialbd.ttf")
 
 
 class LevelError(Exception):
@@ -34,7 +35,10 @@ def blender_cmd():
     py = os.environ.get("CHLOE_BPY_PYTHON")
     if py and os.path.exists(py):
         return [py, str(SCENE), "--"]
-    exe = shutil.which("blender")
+    exe = os.environ.get("CHLOE_BLENDER") or shutil.which("blender")
+    if not exe and os.name == "nt":                                    # Windows: официальная сборка с blender.org
+        found = sorted(pathlib.Path(os.environ.get("ProgramFiles", r"C:\Program Files"), "Blender Foundation").glob("Blender */blender.exe"))
+        exe = str(found[-1]) if found else None
     if exe:
         return [exe, "-b", "--python-exit-code", "1", "-P", str(SCENE), "--"]
     raise LevelError("нет Blender — поставьте: sudo apt install blender (или pip install bpy и CHLOE_BPY_PYTHON)")
