@@ -18,7 +18,8 @@ COVER = (1280, 720)
 SMALL = (168, 94)              # обложка в ленте рекомендаций
 MIN_SMALL_TEXT = 9             # пикселей высоты букв в маленькой обложке — меньше не читается
 FONTS = ("/usr/share/fonts/truetype/noto/NotoSans-Black.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+         "C:/Windows/Fonts/seguibl.ttf", "C:/Windows/Fonts/arialbd.ttf")
 ACCENT = (255, 214, 0)         # жёлтый — самый заметный на тёмном и на светлом
 FOLDER = "к публикации"
 

@@ -22,7 +22,8 @@ from . import level_plan as LP
 SCENE = pathlib.Path(__file__).parent / "blender" / "voxel_level.py"
 OUT_W, OUT_H = 1080, 1920
 FONTS = ("/usr/share/fonts/truetype/noto/NotoSans-Black.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+         "C:/Windows/Fonts/seguibl.ttf", "C:/Windows/Fonts/arialbd.ttf")
 
 
 class LevelError(Exception):
@@ -34,14 +35,20 @@ def blender_cmd():
     py = os.environ.get("CHLOE_BPY_PYTHON")
     if py and os.path.exists(py):
         return [py, str(SCENE), "--"]
-    exe = shutil.which("blender")
+    exe = os.environ.get("CHLOE_BLENDER") or shutil.which("blender")
+    if not exe and os.name == "nt":                                    # Windows: официальная сборка с blender.org
+        found = sorted(pathlib.Path(os.environ.get("ProgramFiles", r"C:\Program Files"), "Blender Foundation").glob("Blender */blender.exe"))
+        exe = str(found[-1]) if found else None
     if exe:
         return [exe, "-b", "--python-exit-code", "1", "-P", str(SCENE), "--"]
     raise LevelError("нет Blender — поставьте: sudo apt install blender (или pip install bpy и CHLOE_BPY_PYTHON)")
 
 
-def render_frames(out_dir, w=540, h=960, fps=15, samples=12, only=None, progress=print):
+def render_frames(out_dir, w=540, h=960, fps=15, samples=12, only=None, progress=print, plan=None):
+    """plan — путь к файлу плана уровня (level_plan.Plan.save); без него — демо-уровень."""
     env = dict(os.environ, LV_W=str(w), LV_H=str(h), LV_FPS=str(fps), LV_SAMPLES=str(samples))
+    if plan:
+        env["LV_PLAN"] = str(plan)
     if only:
         env["LV_ONLY"] = ",".join(str(f) for f in only)
     cmd = blender_cmd() + [str(out_dir)]

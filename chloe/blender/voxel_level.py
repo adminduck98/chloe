@@ -27,8 +27,8 @@ OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.join(o
 os.makedirs(OUT, exist_ok=True)
 W, H = int(os.environ.get("LV_W", 540)), int(os.environ.get("LV_H", 960))
 FPS = int(os.environ.get("LV_FPS", 15))
-PLAN = LP.Plan()
-SECONDS = PLAN.portal_t + 2.6
+PLAN = LP.Plan.load(os.environ.get("LV_PLAN"))            # план уровня из сценария (chloe/cartoon.py); нет — демо
+SECONDS = PLAN.seconds
 TOTAL = int(SECONDS * FPS)
 F0, F1 = int(os.environ.get("LV_FROM", 0)), int(os.environ.get("LV_TO", TOTAL))
 ONLY = [int(x) for x in os.environ.get("LV_ONLY", "").split(",") if x.strip()]
@@ -534,6 +534,24 @@ def place_camera(t):
 r = scene.render
 r.engine = "CYCLES"
 scene.cycles.device = "CPU"
+if os.environ.get("CHLOE_BLENDER_GPU", "auto") != "cpu":                  # GPU: OptiX → CUDA → HIP/Metal, иначе CPU
+    try:
+        cprefs = bpy.context.preferences.addons["cycles"].preferences
+        for backend in ("OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"):
+            try:
+                cprefs.compute_device_type = backend
+            except TypeError:
+                continue
+            cprefs.get_devices()
+            gpus = [d for d in cprefs.devices if d.type == backend]
+            if gpus:
+                for d in cprefs.devices:
+                    d.use = d.type == backend
+                scene.cycles.device = "GPU"
+                print("LEVEL_DEVICE", backend, ", ".join(d.name for d in gpus))
+                break
+    except Exception as e:                                               # нет GPU — рендерим на CPU
+        print("LEVEL_DEVICE CPU", e)
 scene.cycles.samples = int(os.environ.get("LV_SAMPLES", 16))
 scene.cycles.max_bounces = 3
 scene.cycles.use_adaptive_sampling = True
