@@ -228,8 +228,7 @@ def camera(boxes, band, frame=(1920, 1080), fps=25):
         cw.append(want)
     if not cx:
         return []
-    cw = _smooth(cw, 0.6 * fps)
-    cw = np.maximum.reduce([cw, np.full(len(cw), narrow)])
+    cw = np.clip(_smooth(cw, 0.6 * fps), narrow, W)    # сглаживание даёт хвосты вроде 1920.0000000002 — рамка шире кадра
     cx = _smooth(cx, 0.35 * fps)
     cx = np.clip(cx, cw / 2, W - cw / 2)
     return [(float(a), float(b)) for a, b in zip(cx, cw)]

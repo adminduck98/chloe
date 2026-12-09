@@ -1,11 +1,11 @@
 """Живая сцена: код строит остров (Blender), Qwen только улучшает кадр, код оживляет в петлю; выбор частиц и времени
 года по пожеланию; инструмент в фоне считает одну картинку и не трогает видео-лимит."""
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -21,6 +21,15 @@ voice.enabled = False
 def picture(path, w=225, h=400):
     Image.fromarray((np.random.default_rng(1).random((h, w, 3)) * 255).astype(np.uint8)).save(path)
     return Path(path)
+
+
+def video_info(path, frames=False):
+    """Размер (и число кадров) ролика через ffmpeg из imageio-ffmpeg — системный ffprobe есть не везде (CI)."""
+    reader = imageio_ffmpeg.read_frames(str(path))
+    w, h = next(reader)["size"]
+    reader.close()
+    info = f"{w},{h}"
+    return f"{info},{imageio_ffmpeg.count_frames_and_secs(str(path))[0]}" if frames else info
 
 
 class Choice(unittest.TestCase):
@@ -63,8 +72,7 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(qwen.call_args.kwargs["source"], str(built))       # Qwen получает наш кадр
             self.assertEqual(qwen.call_args.kwargs["refs"], (str(LS.SAMPLE),))  # и образец качества
             self.assertEqual(pic, better)
-            info = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height,nb_frames", "-of",
-                                   "csv=p=0", str(video)], capture_output=True, text=True).stdout.strip()
+            info = video_info(video, frames=True)
             self.assertEqual(info, "1080,1920,30")
 
     def test_qwen_that_changes_the_scene_is_rejected(self):
@@ -159,8 +167,7 @@ class Heroine(unittest.TestCase):
             self.assertEqual(better.call_args[0][2], LS.PLACE_TEXT)       # место улучшают без героини
             self.assertEqual(h3.call_args[0][:2], (["wave"], "winter"))   # героиня — в том же времени года и свете
 
-            info = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0",
-                                   str(video)], capture_output=True, text=True).stdout.strip()
+            info = video_info(video)
             self.assertEqual(info, "1080,1920")
 
     def test_shadow_only_near_feet(self):
