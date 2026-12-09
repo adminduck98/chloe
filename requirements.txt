@@ -12,6 +12,7 @@ PyYAML  # шапки навыков (SKILL.md); без него работает
 requests
 brotli>=1.2  # системный brotli 1.1 ломает ответы Claude (httpx2: process() takes no keyword arguments)
 ddgs
+beautifulsoup4  # окно «Показ»: текст, заголовок и фото со страницы (chloe/showcase.py)
 Send2Trash
 google-genai
 openai  # Qwen (QwenCloud) и DeepSeek — OpenAI-совместимые API

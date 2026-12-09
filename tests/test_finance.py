@@ -42,8 +42,9 @@ class Store(unittest.TestCase):
         self.f = Finance(":memory:")
 
     def test_roll_forward_and_once(self):
-        a = self.f.add("Token Plan", 10, "USD", "month", "2026-09-07")
-        b = self.f.add("Ремонт", 500000, "UZS", "once", "2026-11-01")
+        with mock.patch.object(self.f, "roll"):     # add() сам сдвигает даты по сегодняшнему дню — иначе тест зависит от календаря
+            a = self.f.add("Token Plan", 10, "USD", "month", "2026-09-07")
+            b = self.f.add("Ремонт", 500000, "UZS", "once", "2026-11-01")
         self.f.roll(D(2026, 11, 10))
         a, b = self.f.get(a["id"]), self.f.get(b["id"])
         self.assertEqual((a["next_date"], a["last_charged"]), ("2026-12-07", "2026-11-07"))
