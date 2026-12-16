@@ -9,6 +9,7 @@ os.environ.setdefault("CHLOE_REAL_HOME", os.environ.get("HOME", ""))   # тол�
 # одна временная папка на весь запуск, даже если этот файл выполнится повторно
 os.environ.setdefault("CHLOE_TEST_HOME", tempfile.mkdtemp(prefix="chloe-test-"))
 os.environ["HOME"] = os.environ["CHLOE_TEST_HOME"]
+os.environ["USERPROFILE"] = os.environ["CHLOE_TEST_HOME"]   # Windows: Path.home() берёт USERPROFILE, а не HOME
 for _key in ("XDG_DATA_HOME", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "DASHSCOPE_API_KEY", "QWEN_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "CHLOE_PROVIDER", "CHLOE_MODEL", "CHLOE_CONFIRM"):
     os.environ.pop(_key, None)
 os.environ["SDL_AUDIODRIVER"] = "dummy"
