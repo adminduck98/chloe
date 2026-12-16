@@ -96,10 +96,8 @@ class OnlineVoice(unittest.TestCase):
     def test_phone_gets_ava(self):
         import base64
 
-        from chloe import remote
         from chloe.app import Api
 
-        self.assertIn("tts", remote.ALLOWED)
         with mock.patch.object(voice_mod, "voice_mp3", lambda t, **kw: b"mp3"):
             self.assertEqual(base64.b64decode(Api().tts("Привет")["audio"]), b"mp3")
         with mock.patch.object(voice_mod, "voice_mp3", lambda t, **kw: None):

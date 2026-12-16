@@ -1,13 +1,10 @@
-"""Инструмент youtube: статистика канала (только чтение), пакет к публикации для любого видео, открыть загрузку в Studio."""
-import os
-import pathlib
+"""Инструмент youtube: статистика канала (только чтение) и открыть загрузку в Studio."""
 import threading
 import webbrowser
 
 from .. import youtube_api as yt
 
 _signing = threading.Event()
-VIDEO_EXT = (".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v")
 
 
 def _connect():
@@ -34,52 +31,10 @@ def _status():
             "дальше — action=connect.")
 
 
-def _video_path(a):
-    raw = str(a.get("path") or "").strip()
-    if not raw:
-        return None
-    p = pathlib.Path(os.path.expanduser(raw)).resolve()
-    return p if p.is_file() and p.suffix.lower() in VIDEO_EXT else None
-
-
-def _package(a):
-    from .. import publish
-    from . import media
-
-    path = _video_path(a)
-    if not path:
-        return "Нужен путь к видео (path): mp4, mov, mkv или webm."
-    topic = str(a.get("topic") or "").strip()
-    holder = {}
-
-    def progress(text):
-        job = media.jobs.get(holder.get("id"))
-        if job:
-            job["step"] = str(text)
-
-    def work():
-        out, report = publish.package_video(path, topic, lang=a.get("lang") or None, progress=progress)
-        print("[публикация] " + "; ".join(report))
-        return [out]
-    holder["id"] = media._start("publish", path.name, work, a.get("open", True) is not False)
-    return ("Готовлю «{}» к публикации (#{}): слушаю речь, пишу название, описание с главами и теги, делаю 3 обложки. "
-            "Длинный ролик — несколько минут. Папка будет рядом с видео: «{} — к публикации». Скажу, когда готово."
-            .format(path.name, holder["id"], path.stem))
-
-
 def _upload(a):
-    from .. import publish
-    from . import media
-
-    path = _video_path(a)
-    folder = path.with_name(path.stem + " — " + publish.FOLDER) if path else None
     webbrowser.open(yt.STUDIO_UPLOAD)
-    if folder and folder.is_dir():
-        media.show(folder)
-    hint = ("Открыла папку пакета: обложки и описание.txt — оттуда." if folder and folder.is_dir()
-            else "Пакета к публикации для этого видео нет — могу сделать (action=package)." if path else "")
     return ("Открыла загрузку в YouTube Studio. Видео перетаскивает и публикует пользователь сам — ролики, загруженные "
-            "через непроверенное приложение, YouTube навсегда оставляет закрытыми. " + hint).strip()
+            "через непроверенное приложение, YouTube навсегда оставляет закрытыми.")
 
 
 def tool_youtube(a):
@@ -100,8 +55,6 @@ def tool_youtube(a):
                 "собственное приложение: «Дополнительно» → «Перейти». Когда закончит, скажу «YouTube подключён».")
     if action == "disconnect":
         return "Доступ к YouTube отозван у Google, токен удалён." if yt.sign_out() else "YouTube и так не был подключён."
-    if action == "package":
-        return _package(a)
     if action == "upload":
         return _upload(a)
     if action in ("stats", "videos"):
@@ -113,4 +66,4 @@ def tool_youtube(a):
             return yt.describe_stats(yt.stats(max(7, min(365, int(a.get("days") or 28)))))
         except (yt.YouTubeError, yt.NotConnected) as e:
             return "Не получилось: {}.".format(str(e).rstrip("."))
-    return "Действия: stats, videos, package, upload, status, connect, disconnect."
+    return "Действия: stats, videos, upload, status, connect, disconnect."

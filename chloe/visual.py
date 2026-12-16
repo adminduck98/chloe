@@ -196,7 +196,9 @@ def journal_screens(limit=200):
 
 
 def chloe_images():
-    from .qwen_media import IMAGE_DIR
+    from .config import user_dir
+
+    IMAGE_DIR = user_dir("PICTURES", "Pictures") / "Chloe"   # картинки, сделанные Chloe раньше
 
     out = []
     if IMAGE_DIR.is_dir():

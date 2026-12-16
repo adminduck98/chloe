@@ -5,7 +5,6 @@ import unittest
 from unittest import mock
 
 from chloe import holyarrs as ha
-from chloe import sandbox as sb
 from chloe.tools import run_tool
 from chloe.voice import voice
 
@@ -90,9 +89,6 @@ class Request(WithKey):
         req.assert_not_called()
         self.assertIn("TMDB id цифрами", out)
 
-    def test_risk(self):
-        self.assertEqual(sb.analyse("holyarrs", {"action": "downloads"})["risk"], "low")
-        self.assertEqual(sb.analyse("holyarrs", {"action": "request", "tmdb_id": "1"})["risk"], "medium")
 
 
 class NoDuplicates(WithKey):

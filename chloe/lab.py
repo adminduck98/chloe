@@ -293,38 +293,11 @@ def _git(*args, cwd=None, timeout=60, input_text=None):
 
 
 def test_patch(diff, timeout=TEST_TIMEOUT):
-    """(прошло?, отчёт). Копия проекта → патч → все тесты в песочнице. Настоящий проект не трогается."""
-    from . import sandbox
-
-    LAB_DIR.mkdir(parents=True, exist_ok=True)
-    wt = str(LAB_DIR / "wt-{}".format(int(time.time() * 1000)))
-    r = _git("worktree", "add", "--detach", wt, "HEAD")
-    if r.returncode != 0:
-        return False, "копия проекта не создалась: " + r.stderr.strip()[:200]
-    try:
-        r = _git("apply", "--check", "-", cwd=wt, input_text=diff)
-        if r.returncode != 0:
-            return False, "патч не ложится на код: " + r.stderr.strip()[:300]
-        r = _git("apply", "-", cwd=wt, input_text=diff)
-        if r.returncode != 0:
-            return False, "патч не применился: " + r.stderr.strip()[:300]
-        if not sandbox.available():
-            return False, "песочница недоступна — без неё патчи не проверяю"
-        # вывод тестов перемешан с печатью Chloe — итог ищем в файле, а не в хвосте
-        t = sandbox.try_command("{} -m unittest discover -s tests -t . < /dev/null > /tmp/lab.out 2>&1; "
-                                "grep -E '^(Ran |OK|FAILED|FAIL:|ERROR:)' /tmp/lab.out | tail -40".format(PYTHON), cwd=wt, timeout=timeout)
-        out = t.get("output", "")
-        if t.get("timeout"):
-            return False, "тесты не уложились в {} минут".format(timeout // 60)
-        ran = re.search(r"Ran (\d+) tests", out)
-        ok = bool(ran) and re.search(r"^OK", out, re.M) is not None
-        return ok, ("тесты прошли: {} шт.".format(ran.group(1)) if ok else "тесты не прошли:\n" + out[-1200:])
-    finally:
-        _git("worktree", "remove", "--force", wt)
-        _git("worktree", "prune")
+    """(прошло?, отчёт). Раньше: копия проекта → патч → все тесты в песочнице Linux (unshare).
+    В сборке для Windows песочницы нет — правки кода автоматически не проверяются и потому не внедряются."""
+    return False, "проверка патчей в песочнице в этой сборке недоступна — патч не проверен"
 
 
-# --- 4. внедрение и отмена ---
 def apply(item):
     """Урок — в подсказку; патч — в проект отдельным коммитом. Возвращает текст результата."""
     if item["kind"] == "lesson":

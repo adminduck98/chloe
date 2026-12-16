@@ -19,21 +19,21 @@ from .config import JOURNAL_FILE
 AGENTS = {
     "researcher": {
         "name": "Исследователь", "model": "fast", "steps": 14,
-        "tools": {"web_search", "read_web_page", "news", "world", "ask_knowledge", "list_knowledge", "knowledge_map", "system_info"},
+        "tools": {"web_search", "read_web_page", "ask_knowledge", "list_knowledge", "knowledge_map", "system_info"},
         "brief": "Ты — агент-исследователь Chloe. Найди ответ в нескольких независимых источниках, сравни их и напиши отчёт: "
                  "главный вывод, 3–6 фактов с источником у каждого (название сайта или документа), где источники расходятся, "
                  "чего не удалось проверить. Не выдумывай: нет источника — так и напиши.",
     },
     "security": {
         "name": "Охранник", "model": "fast", "steps": 10,
-        "tools": {"security", "system_state", "connectors", "actions", "world", "simulate", "system_info"},
+        "tools": {"security", "system_state", "connectors", "actions", "system_info"},
         "brief": "Ты — агент безопасности Chloe. Проверь защиту: самопроверку, подключения, журнал попыток командовать ИИ, свежие "
                  "киберугрозы, которые касаются программ пользователя. Отчёт: что в порядке, что тревожит, что сделать — конкретными шагами. "
                  "Ничего не меняй сама; атакующих действий не бывает.",
     },
     "developer": {
         "name": "Разработчик", "model": "strong", "steps": 14,
-        "tools": {"self_improve", "projects", "project_overview", "read_text_file", "list_folder", "search_files", "simulate",
+        "tools": {"self_improve", "projects", "project_overview", "read_text_file", "list_folder", "search_files",
                   "system_state", "actions"},
         "brief": "Ты — агент-разработчик Chloe. Разбери вопрос по коду или проекту: прочитай нужные файлы, посмотри ошибки "
                  "в журнале и лаборатории, состояние проекта. Отчёт: в чём дело, где именно (файл и функция), что предлагаешь. "
@@ -48,9 +48,9 @@ AGENTS = {
     },
     "creative": {
         "name": "Творец", "model": "fast", "steps": 8,
-        "tools": {"create_media", "web_search", "knowledge_map", "project_overview"},
-        "brief": "Ты — творческий агент Chloe. Придумай и сделай: идеи, тексты, картинки (create_media). Видео и ролики — только если "
-                 "прямо просили (они дорогие). Отчёт: что придумала и сделала, где файлы.",
+        "tools": {"web_search", "knowledge_map", "project_overview", "narrate"},
+        "brief": "Ты — творческий агент Chloe. Придумай и сделай: идеи и тексты; озвучку в mp3 — narrate, если просили. "
+                 "Отчёт: что придумала и сделала, где файлы.",
     },
 }
 ALIASES = {"исследователь": "researcher", "исследуй": "researcher", "research": "researcher", "охранник": "security",

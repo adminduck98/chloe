@@ -40,7 +40,7 @@ def _waiting():
 def _ready(now):
     out = []
     try:
-        from .tools.media import NAMES, jobs
+        from .tools.narrate import NAMES, jobs
     except Exception:
         return out
     for jid, j in sorted(jobs.items()):

@@ -156,10 +156,6 @@ class Events(unittest.TestCase):
         self.assertTrue(failed)
         self.assertIn("Календарь Google", out)
 
-    def test_phone_cannot_connect(self):
-        from chloe import remote
-        self.assertNotIn("calendar", getattr(remote, "ALLOWED", ()))
-
 
 if __name__ == "__main__":
     unittest.main()

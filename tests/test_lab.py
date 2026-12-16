@@ -122,19 +122,10 @@ class ApplyInTempRepo(unittest.TestCase):
             L.apply(self.item())
         self.assertIn("несохранённые", str(c.exception))
 
-    def test_test_patch_uses_sandbox_and_cleans_up(self):
-        with mock.patch("chloe.sandbox.available", return_value=True), \
-                mock.patch("chloe.sandbox.try_command", return_value={"ran": True, "output": "Ran 5 tests in 1s\nOK\n", "timeout": False}) as t:
-            ok, rep = L.test_patch(GOOD)
-        self.assertTrue(ok)
-        self.assertIn("5 шт.", rep)
-        self.assertIn("unittest discover", t.call_args[0][0])
-        wts = subprocess.run(["git", "-C", self.repo, "worktree", "list"], capture_output=True, text=True).stdout
-        self.assertEqual(len(wts.strip().splitlines()), 1)                    # копия удалена
-        with mock.patch("chloe.sandbox.available", return_value=True), \
-                mock.patch("chloe.sandbox.try_command", return_value={"ran": True, "output": "FAIL: x\nRan 5 tests\nFAILED (failures=1)", "timeout": False}):
-            self.assertFalse(L.test_patch(GOOD)[0])
-        self.assertIn("не ложится", L.test_patch(GOOD.replace("-x = 1", "-y = 7"))[1])
+    def test_test_patch_is_refused_without_sandbox(self):
+        ok, rep = L.test_patch(GOOD)
+        self.assertFalse(ok)
+        self.assertIn("недоступна", rep)
 
 
 class Tool(unittest.TestCase):

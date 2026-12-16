@@ -7,10 +7,10 @@ import zipfile
 from unittest import mock
 
 from chloe import audiobook as ab
-from chloe import studio
+from chloe import ffmpeg as studio
 from chloe.permissions import TOOL_CATEGORY, permissions
 from chloe.tools import HANDLERS
-from chloe.tools import media
+from chloe.tools import narrate as media
 from chloe.voice import voice
 
 voice.enabled = False
@@ -20,7 +20,7 @@ ab.BACKOFF = 0
 def has_ffmpeg():
     try:
         return bool(studio.ffmpeg())
-    except studio.StudioError:
+    except studio.FfmpegError:
         return False
 
 

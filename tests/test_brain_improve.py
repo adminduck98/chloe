@@ -126,14 +126,12 @@ class MemoryWithoutDuplicates(unittest.TestCase):
 
 class CoreStatus(unittest.TestCase):
     def test_system_status_for_the_core_panel(self):
-        from chloe import remote
         from chloe.app import Api
 
         st = Api().system_status()
         for key in ("provider", "fast", "strong", "models", "vision", "memory", "skills", "reminders", "today", "busy"):
             self.assertIn(key, st)
         self.assertIn("calls", st["today"])
-        self.assertIn("system_status", remote.ALLOWED)   # телефон-пульт тоже видит ядро
 
 
 if __name__ == "__main__":

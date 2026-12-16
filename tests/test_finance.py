@@ -10,7 +10,6 @@ from chloe.permissions import TOOL_CATEGORY
 from chloe.settings import settings
 from chloe.tools import HANDLERS
 from chloe.tools import money
-from chloe.tools import news as tn
 
 D = datetime.date
 TABLE = {"UZS": 1.0, "USD": 12000.0, "EUR": 13400.0}
@@ -121,7 +120,7 @@ class Tool(unittest.TestCase):
 
 
 class Notices(unittest.TestCase):
-    def test_startup_once_a_day_and_brief(self):
+    def test_startup_once_a_day(self):
         settings.set("pay_notice_day", None)
         f = Finance(":memory:")
         today = datetime.date.today()
@@ -129,7 +128,6 @@ class Notices(unittest.TestCase):
         with mock.patch("chloe.finance.finance", f):
             self.assertIn("Token Plan — $10 завтра", app.payment_notice())
             self.assertEqual(app.payment_notice(), "")                     # второй запуск за день — молчит
-            self.assertIn("Скоро списания", tn._payments())
 
 
 if __name__ == "__main__":

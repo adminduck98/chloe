@@ -11,7 +11,7 @@ import time
 
 from . import config
 from .brain import brain
-from . import remote, skillbook, snapshots
+from . import skillbook, snapshots
 from .changes import changes
 from .ears import START_ONLY, ears, has_wake, is_wake_word
 from .ears import install as ears_install
@@ -123,13 +123,7 @@ def assistant(args):
     client = make_client()
     messages = []
     from .greeting import greeting
-    from .tools.news import morning_due
-
-    if morning_due():   # первый запуск утром и сводка включена — сразу расскажет: погода, дела, новости
-        voice.say(greeting(brief=True) + startup_notices())
-        commands.put(Typed("Утренняя сводка", "local"))
-    else:
-        voice.say(greeting() + startup_notices() + payment_notice() + startup_reminder())
+    voice.say(greeting() + startup_notices() + payment_notice() + startup_reminder())
     state["listen_until"] = time.time() + ACTIVE_WINDOW
     if voice.enabled and not args.text:
         threading.Thread(target=recorder, daemon=True, name="recorder").start()
@@ -345,16 +339,6 @@ class Api:
         ok, message = changes.undo(int(cid), by="окно")
         return {"ok": ok, "message": message}
 
-    def country_show(self, name):
-        """Глобус: нажали на страну — её свежие новости и их разбор в окне «Показ»."""
-        from . import showcase
-
-        try:
-            shown = showcase.country(str(name))
-        except Exception as e:
-            return {"error": "Не получилось: {}".format(e), "title": str(name)}
-        showcase.remember(shown)
-        return shown
 
     def show_open(self, url):
         """Окно «Показ»: открыть страницу в браузере — только ту, что сейчас была показана."""
@@ -495,12 +479,9 @@ class Api:
         journal.add("brain", "Доступ", "Private Vault: убрана папка " + str(path), {"vault_remove": str(path)})
         return self.permissions_get()
 
-    # телефон-пульт: ссылка с кодом и QR-код (только в окне на компьютере, телефону этот метод не доступен)
+    # телефон-пульт убран из этой сборки (не работал на Windows)
     def phone_link(self):
-        if not remote.ENABLED:
-            return {"error": "Телефон выключен (CHLOE_PHONE=off)."}
-        url = remote.link()
-        return {"url": url, "svg": remote.qr_svg(url), "ip": remote.lan_ip(), "port": remote.PORT}
+        return {"error": "Телефон-пульт в этой сборке выключен."}
 
     # город пользователя: для погоды
     # ядро в окне: состояние всей системы одним запросом — модели, зрение, память, навыки, напоминания, расход
@@ -663,18 +644,6 @@ class Api:
         """Ответ на вопрос «да/нет» кнопкой в окне — как будто сказан голосом."""
         commands.put(Typed("да" if yes else "нет", "local"))
         return True
-
-    # мир: события для глобуса, рынки, киберугрозы
-    def world_get(self, fresh=False):
-        from . import world
-
-        return world.picture(fresh=bool(fresh))
-
-    def world_source(self, name, on):
-        from . import world
-
-        world.set_source(str(name), bool(on))
-        return world.picture()
 
     # самочувствие: быстрая проверка без сети (каждые полминуты) или глубокая — настоящими запросами (кнопка)
     def system_health(self, deep=False):
@@ -868,8 +837,7 @@ def main():
             print("Вернула:", ", ".join(snapshots.restore(args.restore)), "— текущие сохранены как «перед-восстановлением».")
         return
     if args.new_phone_key:
-        remote.new_key()
-        print("Новый код создан: откройте в окне Chloe кнопку «Телефон» и отсканируйте QR-код заново.")
+        print("Телефон-пульт в этой сборке выключен.")
         return
     if args.add_skill:
         names = skillbook.add(args.add_skill)
@@ -900,7 +868,6 @@ def main():
 
     snapshots.daily()   # копия мозга и памяти за сегодня
     api = Api()
-    remote.start(api)   # телефон-пульт (в той же Wi-Fi сети); работает и без окна на компьютере
 
     if args.no_window:
         assistant(args)
@@ -959,7 +926,9 @@ def main():
     def on_signal(sig, _frame):   # кто-то завершил Chloe снаружи — пусть в журнале будет видно (14.11.2026: исчезала молча)
         print("[Chloe завершают снаружи: сигнал {}]".format(signal.Signals(sig).name), flush=True)
         os._exit(0)
-    for sig in (signal.SIGTERM, signal.SIGHUP):
+    for sig in (signal.SIGTERM, getattr(signal, "SIGHUP", None)):   # SIGHUP нет в Windows
+        if sig is None:
+            continue
         try:
             signal.signal(sig, on_signal)
         except (ValueError, OSError):

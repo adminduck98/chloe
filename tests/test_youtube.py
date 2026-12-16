@@ -9,7 +9,6 @@ import unittest
 from unittest import mock
 
 from chloe import google_calendar as gc
-from chloe import publish
 from chloe import youtube_api as yt
 from chloe.tools import run_tool
 from chloe.tools import youtube as tyt
@@ -133,86 +132,7 @@ class NotConnectedYet(unittest.TestCase):
         self.assertEqual(oct(yt.TOKEN_FILE.stat().st_mode & 0o777), "0o600")
 
 
-class Chapters(unittest.TestCase):
-    def test_youtube_rules(self):
-        raw = [[5, "Начало"], [40, "Сборка"], [45, "Слишком близко"], [120, "Итог"], [999, "За концом"]]
-        self.assertEqual(publish.clean_chapters(raw, 300), ["0:00 Начало", "0:40 Сборка", "2:00 Итог"])
-        self.assertEqual(publish.clean_chapters(raw, 50), [])                  # ролик короче минуты — без глав
-        self.assertEqual(publish.clean_chapters([[0, "А"], [30, "Б"]], 300), [])   # меньше трёх глав
 
-    def test_phrases_break_on_pause_and_period(self):
-        words = [{"s": 0.0, "e": 0.3, "w": "Привет."}, {"s": 0.4, "e": 0.6, "w": "Сегодня"}, {"s": 0.7, "e": 0.9, "w": "играем"},
-                 {"s": 3.0, "e": 3.2, "w": "дальше"}]
-        self.assertEqual([p[2] for p in publish.word_phrases(words)], ["Привет.", "Сегодня играем", "дальше"])
-
-
-class Package(unittest.TestCase):
-    def test_any_video_gets_covers_text_and_subtitles(self):
-        from chloe import studio
-
-        d = pathlib.Path(tempfile.mkdtemp())
-        video = d / "мой ролик.mp4"
-        subprocess.run([studio.ffmpeg(), "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=80",
-                        "-f", "lavfi", "-i", "sine=frequency=440:duration=80", "-shortest", "-pix_fmt", "yuv420p", str(video)],
-                       check=True, timeout=120)
-        words = [{"s": t, "e": t + 0.5, "w": w} for t, w in ((1, "Сегодня"), (1.6, "собираем"), (2.2, "компьютер."),
-                                                             (30, "Ставим"), (30.6, "видеокарту."), (65, "Итог."))]
-        reply = json.dumps({"title": "Собрал компьютер за вечер", "description": "Собираю игровой компьютер с нуля.",
-                            "tags": ["сборка пк", "компьютер"], "hashtags": ["#пк"],
-                            "covers": ["ЗА ОДИН ВЕЧЕР", "ПЕРВЫЙ ЗАПУСК", "ИТОГ"],
-                            "chapters": [[0, "Начало"], [28, "Видеокарта"], [63, "Итог"]]}, ensure_ascii=False)
-        with mock.patch("chloe.clipper.transcribe", return_value=words), \
-                mock.patch("chloe.publish.suggestions", return_value=[]):
-            out, report = publish.package_video(video, "сборка ПК", ask=lambda text, think=True: reply, progress=lambda t: None)
-        self.assertEqual(out.name, "мой ролик — к публикации")
-        self.assertEqual(sorted(p.name for p in out.glob("обложка-*.jpg")), ["обложка-1.jpg", "обложка-2.jpg", "обложка-3.jpg"])
-        from PIL import Image
-
-        with Image.open(out / "обложка-1.jpg") as im:
-            self.assertEqual(im.size, (1280, 720))
-        text = (out / "описание.txt").read_text(encoding="utf-8")
-        self.assertIn("Собрал компьютер за вечер", text)
-        self.assertIn("0:00 Начало\n0:28 Видеокарта\n1:03 Итог", text)
-        self.assertIn("#пк", text)
-        self.assertIn("Тестировании и сравнении", text)
-        self.assertIn("Видеокарта", text)
-        srt = (out / "субтитры.srt").read_text(encoding="utf-8")
-        self.assertIn("00:00:01,000 --> ", srt)
-        self.assertTrue(any("главы: 3" in r for r in report), report)
-
-    def test_vertical_short_gets_shorts_package(self):
-        from chloe import studio
-
-        d = pathlib.Path(tempfile.mkdtemp())
-        video = d / "клип.mp4"
-        subprocess.run([studio.ffmpeg(), "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=360x640:rate=25:duration=20",
-                        "-f", "lavfi", "-i", "sine=frequency=440:duration=20", "-shortest", "-pix_fmt", "yuv420p", str(video)],
-                       check=True, timeout=120)
-        reply = json.dumps({"title": "Он не ожидал", "description": "Смешной момент.", "tags": ["игры"],
-                            "hashtags": ["#gta", "#shorts", "#игры"], "chapters": [[0, "А"], [5, "Б"], [12, "В"]],
-                            "covers": ["НЕ НУЖНО"]}, ensure_ascii=False)
-        with mock.patch("chloe.clipper.transcribe", return_value=[{"s": 1.0, "e": 1.5, "w": "Смотри!"}]), \
-                mock.patch("chloe.publish.suggestions", return_value=[]):
-            out, report = publish.package_video(video, "", ask=lambda text, think=True: reply, progress=lambda t: None)
-        self.assertEqual(report[0], "это Shorts")
-        self.assertEqual(sorted(p.name for p in out.glob("*.jpg")), ["кадр-1.jpg", "кадр-2.jpg", "кадр-3.jpg"])
-        with __import__("PIL.Image").Image.open(out / "кадр-1.jpg") as im:
-            self.assertEqual(im.size, (360, 640))                              # вертикальный кадр как есть
-        text = (out / "описание.txt").read_text(encoding="utf-8")
-        self.assertIn("Он не ожидал", text)
-        self.assertIn("#shorts #gta #игры", text)                               # #shorts — один раз и первым
-        self.assertNotIn("0:00", text)                                         # у Shorts нет глав
-        self.assertIn("Связанное видео", text)
-
-    def test_shorts_detection(self):
-        self.assertTrue(publish.is_shorts({"w": 1080, "h": 1920, "secs": 59}))
-        self.assertTrue(publish.is_shorts({"w": 1080, "h": 1080, "secs": 179}))
-        self.assertFalse(publish.is_shorts({"w": 1080, "h": 1920, "secs": 240}))   # дольше 3 минут — обычный ролик
-        self.assertFalse(publish.is_shorts({"w": 1920, "h": 1080, "secs": 30}))
-
-    def test_tool_needs_a_real_video(self):
-        out, _, _ = run_tool("youtube", {"action": "package", "path": "/нет/такого.mp4"})
-        self.assertIn("Нужен путь к видео", out)
 
 
 class Upload(unittest.TestCase):

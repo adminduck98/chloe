@@ -194,7 +194,7 @@ def _rate(speed):
 
 
 def _join(parts, out):
-    from .studio import run_ffmpeg
+    from .ffmpeg import run_ffmpeg
 
     lst = pathlib.Path(out).with_suffix(".txt")
     lst.write_text("".join("file '{}'\n".format(str(p).replace("'", "'\\''")) for p in parts), encoding="utf-8")

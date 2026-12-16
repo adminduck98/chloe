@@ -89,8 +89,8 @@ class Tool(unittest.TestCase):
 
         rows = Api().connectors_get(False)
         self.assertTrue(any(r["id"] == "telegram" for r in rows))
-        self.assertTrue(Api().connector_set("phone", False))
-        self.assertFalse(cn.is_on("phone"))
+        self.assertTrue(Api().connector_set("telegram", False))
+        self.assertFalse(cn.is_on("telegram"))
 
 
 if __name__ == "__main__":

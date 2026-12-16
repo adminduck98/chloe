@@ -121,15 +121,6 @@ def tool_run_command(a):
         print("[команда только читает — без вопроса]")
     else:
         note = ""
-        try:                                   # проба в песочнице и разбор риска: человек подтверждает, зная последствия
-            from .. import sandbox
-
-            info = sandbox.preview_command(cmd)
-            note = sandbox.question_note(info)
-            if note:
-                print("[песочница] " + note)
-        except Exception as e:                 # проверка не должна мешать самой команде
-            print("[песочница: {}]".format(type(e).__name__))
         # команда может что угодно (и удалить), а её текст мог подсунуть сайт — спрашиваем всегда (кроме только смотрящих)
         if not confirm("Выполнить команду: " + cmd + "?" + (" " + note if note else ""), force=True):
             return "Пользователь отклонил команду."

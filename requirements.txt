@@ -28,10 +28,7 @@ python-docx
 openpyxl
 python-pptx
 pandas
-qrcode  # QR-код для телефона-пульта
 miniaudio  # голос потоком: говорить с первого кусочка звука
-imageio-ffmpeg  # ffmpeg без sudo: склейка роликов (make_film)
+imageio-ffmpeg  # ffmpeg без sudo: аудиокниги и расшифровка
 httpx  # тесты: ошибки сети для запасных моделей (openai)
-pycairo  # свой мультипликатор стикменов (chloe/animator.py); в Linux Mint уже есть как python3-cairo
-mediapipe>=0.10    # своя хореография: движения с видео пользователя (chloe/video_mocap.py)
-faster-whisper>=1.0     # нарезчик Shorts: субтитры по словам из речи стримера (на этом компьютере)
+beautifulsoup4  # окно «Показ»: разбор страниц (chloe/showcase.py)

@@ -133,19 +133,8 @@ def _tg_forget():
     return "вышла из Telegram, вход стёрт ({})".format(", ".join(gone) or "файлов не было")
 
 
-def _phone_status():
-    if not shutil.which("adb"):
-        return "off", "adb не установлен"
-    out = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=3).stdout
-    ready = [l.split()[0] for l in out.splitlines()[1:] if l.strip().endswith("device")]
-    return ("ok", "подключён ({})".format(", ".join(ready))) if ready else ("off", "не подключён (кабель или «Отладка по Wi-Fi»)")
 
 
-def _phone_check():
-    from .system_state import ping_phone
-
-    x = ping_phone()
-    return x["level"], x["detail"]
 
 
 def _qwen_status():
@@ -203,10 +192,6 @@ def _ha_status():
     return status_text()
 
 
-def _remote_status():
-    from .config import DATA
-
-    return ("ok", "телефон-пульт в домашней Wi-Fi (по коду)") if (DATA / "remote").exists() else ("off", "не настроен")
 
 
 def _internet_check():
@@ -229,18 +214,12 @@ REGISTRY = [
     Connector("telegram", "Telegram", "читать чаты и отправлять сообщения от вашего имени, публиковать в ваши каналы",
               {"tg_read", "tg_unread", "tg_send", "social"}, status=_tg_status, check=_tg_check, forget=_tg_forget,
               connect_hint="python run.py --login-telegram", data="сессия — ~/.chloe/telegram.session"),
-    Connector("phone", "Телефон Android", "экран, нажатия, приложения, ссылки и текст на телефоне (adb)", {"phone"},
-              status=_phone_status, check=_phone_check, connect_hint="кабель или «Отладка по Wi-Fi»"),
-    Connector("internet", "Интернет", "поиск, страницы, новости, мир, погода, скачивание, YouTube",
-              {"web_search", "read_web_page", "show", "news", "world", "weather", "download_file", "play_youtube", "open_url", "morning_brief"},
+    Connector("internet", "Интернет", "поиск, страницы, погода, скачивание, YouTube",
+              {"web_search", "read_web_page", "show", "weather", "download_file", "play_youtube", "open_url"},
               check=_internet_check),
-    Connector("qwen_media", "Qwen: картинки, видео, ролики", "рисовать, делать видео и ролики (кредиты Token Plan)",
-              {"create_media", "make_film"}, status=_qwen_status),
     Connector("bailian_cli", "Bailian CLI (консоль Alibaba)", "точный остаток кредитов Qwen", {"qwen_credits"},
               status=_bl_status, forget=_bl_forget, connect_hint="bl auth login --console --console-site international",
               data="вход — ~/.bailian/config.json"),
-    Connector("remote", "Телефон-пульт", "говорить с Хлоей и смотреть её мозг с телефона в домашней Wi-Fi", set(),
-              status=_remote_status, connect_hint="окно Хлои → «Телефон» → QR-код"),
     Connector("qwen", "Мозг Qwen", "основной быстрый мозг, голос и слух Qwen", kind=CORE, status=_qwen_status, check=_brain_check("Qwen")),
     Connector("claude", "Мозг Claude", "сильный мозг для сложных задач и экрана", kind=CORE,
               status=_key_status("ANTHROPIC_KEY", "ANTHROPIC_API_KEY"), check=_brain_check("Claude")),
@@ -256,9 +235,9 @@ REGISTRY = [
 BY_ID = {c.id: c for c in REGISTRY}
 ALIASES = {"календарь": "google_calendar", "гугл календарь": "google_calendar", "calendar": "google_calendar",
            "ютуб": "youtube", "holyarrs": "holyarrs", "медиатека": "holyarrs", "фильмы": "holyarrs", "youtube": "youtube", "канал": "youtube",
-           "телеграм": "telegram", "телеграмм": "telegram", "телефон": "phone", "андроид": "phone", "интернет": "internet",
-           "сеть": "internet", "картинки": "qwen_media", "видео": "qwen_media", "bailian": "bailian_cli", "бэйлянь": "bailian_cli",
-           "пульт": "remote", "умный дом": "home_assistant", "очки": "glasses"}
+           "телеграм": "telegram", "телеграмм": "telegram", "интернет": "internet",
+           "сеть": "internet", "bailian": "bailian_cli", "бэйлянь": "bailian_cli",
+           "умный дом": "home_assistant", "очки": "glasses"}
 
 
 def find(name):

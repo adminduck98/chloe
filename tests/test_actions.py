@@ -50,14 +50,9 @@ class SafeMode(unittest.TestCase):
         self.assertFalse(safemode.on())
 
     def test_automations_paused(self):
-        from chloe.tools import news as tn
         from chloe.tools import social as ts
 
-        settings.set("morning_brief", True)
-        settings.set("brief_day", None)
         safemode.enable("тест")
-        morning = time.mktime(time.strptime("2026-11-11 08:00", "%Y-%m-%d %H:%M"))
-        self.assertFalse(tn.morning_due(morning))
         with mock.patch.object(ts.social, "due_now") as due:
             stop = threading.Event()
             t = threading.Thread(target=ts.watcher, args=(lambda x: None, 0.01, stop))
@@ -66,7 +61,6 @@ class SafeMode(unittest.TestCase):
             stop.set()
             t.join(2)
         due.assert_not_called()
-        settings.set("morning_brief", None)
 
     def test_tool_off_needs_yes(self):
         self.assertIn("Безопасный режим", center.tool_safe_mode({"action": "on"}))

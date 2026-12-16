@@ -25,7 +25,7 @@ def now_doing():
     except Exception:
         pass
     try:
-        from .tools.media import NAMES, jobs
+        from .tools.narrate import NAMES, jobs
 
         for i, j in sorted(jobs.items()):
             if j["state"] == "работаю":

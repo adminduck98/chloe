@@ -115,6 +115,28 @@ def tool_copy_path(a):
     return "Скопировано: {} → {}".format(short(src), short(dst))
 
 
+def _tree_size(path, limit=20000):
+    """(файлов, байт) в папке; больше limit файлов — считаем «много» и останавливаемся."""
+    files = size = 0
+    for root, dirs, names in os.walk(path, onerror=lambda e: None):
+        for n in names:
+            files += 1
+            try:
+                size += os.lstat(os.path.join(root, n)).st_size
+            except OSError:
+                pass
+        if files > limit:
+            break
+    return files, size
+
+
+def human(size):
+    for unit in ("Б", "КБ", "МБ", "ГБ"):
+        if size < 1024 or unit == "ГБ":
+            return ("{:.0f} {}" if unit in ("Б", "КБ") else "{:.1f} {}").format(size, unit)
+        size /= 1024
+
+
 def tool_delete_path(a):
     p = P(a["path"])
     if not p.exists():
@@ -123,9 +145,7 @@ def tool_delete_path(a):
         return "Отказано: это важная системная или домашняя папка."
     what = ("папку " if p.is_dir() else "файл ") + p.name
     if p.is_dir():                              # сколько внутри — чтобы «да» было осознанным
-        from ..sandbox import human, tree_size
-
-        n, size = tree_size(p)
+        n, size = _tree_size(p)
         what += " ({} файлов, {})".format("больше 20 000" if n > 20000 else n, human(size))
     if not confirm("Удалить " + what + " в корзину?"):
         return "Пользователь отменил удаление."

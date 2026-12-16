@@ -107,15 +107,6 @@ def services():
     from .telegram import telegram
 
     out.append(item("Сервисы", "Telegram", "ok" if telegram.ready() else "off", "вход выполнен" if telegram.ready() else "не подключён"))
-    if shutil.which("adb"):
-        try:
-            r = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=3).stdout
-            ready = [l for l in r.splitlines()[1:] if l.strip().endswith("device")]
-            out.append(item("Сервисы", "Телефон", "ok" if ready else "off", "подключён" if ready else "не подключён"))
-        except (OSError, subprocess.SubprocessError):
-            out.append(item("Сервисы", "Телефон", "warn", "adb не ответил"))
-    else:
-        out.append(item("Сервисы", "Телефон", "off", "adb не установлен"))
     out.append(item("Сервисы", "Bailian CLI", "ok" if shutil.which("bl") else "off",
                     "точный остаток Qwen" if shutil.which("bl") else "нет — остаток Qwen только в консоли"))
     return out
@@ -137,20 +128,12 @@ def system():
     out.append(item("Система", "Копии памяти", "ok" if days and days[0].startswith(today) else "warn",
                     "последняя {}, всего {}".format(days[0], len(days)) if days else "копий нет"))
     try:
-        from .studio import ffmpeg
+        from .ffmpeg import ffmpeg
 
         ffmpeg()
-        out.append(item("Система", "ffmpeg", "ok", "ролики и аудиокниги"))
+        out.append(item("Система", "ffmpeg", "ok", "аудиокниги и расшифровка"))
     except Exception:
-        out.append(item("Система", "ffmpeg", "warn", "нет — ролики и аудиокниги не соберутся"))
-    try:
-        from . import sandbox
-
-        ok = sandbox.available()
-        out.append(item("Система", "Песочница", "ok" if ok else "warn",
-                        "команды проверяются пробой до выполнения" if ok else "проба недоступна — только разбор риска"))
-    except Exception:
-        out.append(item("Система", "Песочница", "warn", "не проверилась"))
+        out.append(item("Система", "ffmpeg", "warn", "нет — аудиокниги не соберутся"))
     try:
         ver = subprocess.run(["git", "-C", str(_project()), "log", "-1",
                               "--format=%h %cd", "--date=format:%d.%m %H:%M"], capture_output=True, text=True, timeout=3).stdout.strip()
@@ -325,14 +308,6 @@ def ping_telegram():
     return item("Сервисы", "Telegram", "ok", "вход действует")
 
 
-def ping_phone():
-    from . import android
-
-    try:
-        i = android.info()
-        return item("Сервисы", "Телефон", "ok", "{} {}, батарея {}%".format(i["maker"], i["model"], i["battery"]))
-    except android.PhoneError as e:
-        return item("Сервисы", "Телефон", "off", str(e)[:80])
 
 
 def ping_credits():
@@ -357,7 +332,7 @@ def ping_internet():
 
 
 DEEP = (("Мозг", "Мозг", ping_brains), ("Голос", "Светлана", ping_voice), ("Сервисы", "Google Calendar", ping_calendar),
-        ("Сервисы", "Telegram", ping_telegram), ("Сервисы", "Телефон", ping_phone), ("Мозг", "Пакет Qwen", ping_credits),
+        ("Сервисы", "Telegram", ping_telegram), ("Мозг", "Пакет Qwen", ping_credits),
         ("Система", "Интернет", ping_internet))
 
 
