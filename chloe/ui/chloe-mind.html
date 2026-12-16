@@ -346,6 +346,9 @@
   body.clean #stats, body.clean #filters, body.clean #search, body.clean #zoom,
   body.clean #eeg, body.clean #timeRow, body.clean #bottom,
   body.clean .zone { display: none !important; }
+  /* простой вид: только «Chloe», мозг и строка ввода. Кнопки мини-окон, подписи областей мозга и быстрые
+     просьбы — по кнопке «Все функции» (терминал по-прежнему Ctrl+`, окна открываются и голосом) */
+  body.clean #wbDock, body.clean .region, body.clean #wbQuick { display: none !important; }
   /* в чистом виде строка ввода остаётся — тихая, по центру; ярче при наведении и наборе */
   body.clean #cmd { left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 80px)); bottom: 28px;
     text-align: center; opacity: .5; transition: opacity .25s, border-color .15s; }
