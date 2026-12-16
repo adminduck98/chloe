@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0A0A0A">
+<meta name="theme-color" content="#F5F5F5">
 <title>Chloe</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=Inter:wght@400;500&display=swap">
 <style>
@@ -19,6 +19,10 @@
     --err: #FFFFFF;     /* ошибки — белым, без цвета */
     --font: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
+  /* светлая тема: вся чёрно-белая палитра переворачивается — фон светло-серый (#F5F5F5), текст и мозг чёрные.
+     Фото и скриншоты переворачиваются обратно, чтобы остались как есть. */
+  html { filter: invert(1); }
+  img, video { filter: invert(1); }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--bone); font-family: var(--font);
     -webkit-font-smoothing: antialiased; overflow: hidden; }
   button { font-family: var(--font); }
