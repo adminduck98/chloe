@@ -15,8 +15,8 @@
     --bone: #CACACA;    /* текст, тонкие линии */
     --iron: #8A8A8A;    /* подписи (светлее #727272 — читается мелким текстом) */
     --line: #2A2A2A;    /* волосяные линии */
-    --coral: #FF7777;   /* единственный цвет: мысль, внимание, «сейчас» */
-    --err: #E05555;
+    --coral: #FFFFFF;   /* акцент — чистый белый: мысль, внимание, «сейчас» (дизайн чёрно-белый) */
+    --err: #FFFFFF;     /* ошибки — белым, без цвета */
     --font: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--bone); font-family: var(--font);
@@ -95,7 +95,7 @@
     text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg); white-space: nowrap; pointer-events: none; transition: opacity .8s; }
   .label.mem { color: var(--bone); }
   .label.err { color: var(--err); }
-  .label.recall { color: #FFC2C2; }
+  .label.recall { color: #E8E8E8; }
   .label.think { color: var(--coral); }
   .zone, .region { position: absolute; transform: translate(-50%, -50%); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
     color: rgba(202,202,202,.7); white-space: nowrap; pointer-events: none; text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
@@ -125,13 +125,13 @@
   .cLayer small { color: var(--iron); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
   .cMuted { color: var(--iron); }
   .cHealth { margin: 10px 0 4px; padding: 9px 11px; border-left: 2px solid var(--line); color: var(--bone); line-height: 1.35; }
-  .cHealth.ok { border-color: #5fb58a; } .cHealth.warn { border-color: #e0a84a; } .cHealth.fail { border-color: var(--coral); }
+  .cHealth.ok { border-color: #7A7A7A; } .cHealth.warn { border-color: #BDBDBD; } .cHealth.fail { border-color: var(--coral); }
   .hRow { display: grid; grid-template-columns: 16px 112px 1fr; gap: 6px; padding: 3px 0; font-size: 13px; }
   .hRow .i { text-align: center; font-weight: 600; }
-  .hRow .i.ok { color: #5fb58a; } .hRow .i.warn { color: #e0a84a; } .hRow .i.fail { color: var(--coral); } .hRow .i.off { color: var(--iron); }
+  .hRow .i.ok { color: #7A7A7A; } .hRow .i.warn { color: #BDBDBD; } .hRow .i.fail { color: var(--coral); } .hRow .i.off { color: var(--iron); }
   .hRow .d { color: var(--iron); overflow-wrap: anywhere; }
   #coreLabel[data-health=warn]::after, #coreLabel[data-health=fail]::after { content: ""; display: inline-block; width: 6px; height: 6px;
-    border-radius: 50%; margin-left: 6px; vertical-align: middle; background: #e0a84a; }
+    border-radius: 50%; margin-left: 6px; vertical-align: middle; background: #BDBDBD; }
   #coreLabel[data-health=fail]::after { background: var(--coral); }
   .cState { font-size: 28px; line-height: 1.05; letter-spacing: -.035em; color: var(--ink); margin: 6px 0 2px; }
 
@@ -270,7 +270,7 @@
   #linksPanel svg { width: 100%; height: 230px; display: block; margin: 6px 0; }
   #linksPanel svg line { stroke: #2a2a2a; stroke-width: 1; } #linksPanel svg line.manual { stroke: var(--coral); } #linksPanel svg line.auto { stroke: #555; }
   #linksPanel svg circle { fill: #8F8F8F; cursor: pointer; } #linksPanel svg circle.c { fill: var(--coral); }
-  #linksPanel svg circle.doc { fill: #D6D6D6; } #linksPanel svg circle.task { fill: #8F8F8F; } #linksPanel svg circle.memory { fill: #6f8fb0; }
+  #linksPanel svg circle.doc { fill: #D6D6D6; } #linksPanel svg circle.task { fill: #8F8F8F; } #linksPanel svg circle.memory { fill: #B0B0B0; }
   #linksPanel svg text { fill: var(--iron); font-size: 9px; pointer-events: none; }
   #linksPanel input { width: 100%; box-sizing: border-box; margin: 8px 0 4px; }
   #linksPanel .body { color: var(--bone); margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; font-size: 13px; }
@@ -305,7 +305,7 @@
   #projectsPanel .goal .gs { color: var(--bone); margin-top: 6px; font-size: 13px; } #projectsPanel .goal .gs .m { color: var(--iron); font-size: 11px; margin-right: 6px; }
   #projectsPanel .goal .gx { display: block; color: var(--ink); font-size: 13px; padding: 2px 0 2px 16px; cursor: pointer; }
   #projectsPanel .goal .done { color: var(--iron); text-decoration: line-through; }
-  #projectsPanel .goal input[type=checkbox] { width: auto; margin: 0 6px 0 0; vertical-align: -1px; accent-color: #ff7777; }
+  #projectsPanel .goal input[type=checkbox] { width: auto; margin: 0 6px 0 0; vertical-align: -1px; accent-color: #FFFFFF; }
   #actionsPanel .modes { display: flex; gap: 0; margin: 4px 0 8px; border: 1px solid var(--line); width: max-content; }
   #actionsPanel .modes span { padding: 4px 10px; font-size: 12px; color: var(--iron); cursor: pointer; }
   #actionsPanel .modes span.on { color: var(--ink); background: #1c1c1c; }
@@ -481,7 +481,7 @@
     <span id="timeLabel">сейчас</span>
   </div>
   <div id="bottom">
-    <div id="legend"><span><i style="background:#D6D6D6"></i>навык</span><span><i style="background:#8F8F8F"></i>память</span><span><i style="background:#FF7777"></i>мысль</span></div>
+    <div id="legend"><span><i style="background:#D6D6D6"></i>навык</span><span><i style="background:#8F8F8F"></i>память</span><span><i style="background:#FFFFFF"></i>мысль</span></div>
     <div id="toggles">
       <button id="actionsBtn">Действия</button>
       <button id="projectsBtn">Проекты</button>
@@ -621,16 +621,16 @@
   var COLOR_SKILL = new THREE.Color(0xd6d6d6);   // стиль Channel Studio: монохром + коралл
   var COLOR_MEM = new THREE.Color(0x8f8f8f);
   var COLOR_HOT = new THREE.Color(0xffffff);
-  var COLOR_ERR = new THREE.Color(0xe05555);
-  var COLOR_GOLD = new THREE.Color(0xff7777);   // ход мысли — единственный цвет
+  var COLOR_ERR = new THREE.Color(0xffffff);
+  var COLOR_GOLD = new THREE.Color(0xffffff);   // ход мысли — единственный цвет
   var COLOR_DREAM = new THREE.Color(0x9a9a9a);
   var COLOR_INH = new THREE.Color(0x5e5e5e);
   var SIG_SKILL = new THREE.Color(0xd6d6d6).lerp(new THREE.Color(0xffffff), 0.4);
   var SIG_MEM = new THREE.Color(0x8f8f8f).lerp(new THREE.Color(0xffffff), 0.4);
-  var SIG_RECALL = new THREE.Color(0xffc2c2);   // вспомнила: светлый коралл
+  var SIG_RECALL = new THREE.Color(0xe8e8e8);   // вспомнила: светлый коралл
   var SHELL_BASE = new THREE.Color(0xb4b4b4);
-  var SHELL_WARM = new THREE.Color(0xff7777);
-  var SHELL_COLD = new THREE.Color(0xe05555);
+  var SHELL_WARM = new THREE.Color(0xffffff);
+  var SHELL_COLD = new THREE.Color(0xffffff);
   var SHELL_SLEEP = new THREE.Color(0x3a3a3a);
 
   var MAX_N = 16384, MAX_L = 49152, AX = 12, DEND_MAX = 64, GROW = 2.6;   // максимум мозга
@@ -696,7 +696,7 @@
     uSearchOn: { value: 0 }, uBright: { value: 1 }, uCrowdK: { value: 1 }, uDeep: { value: 0 },
     uCam: { value: 4.9 }, uRad: { value: 1.3 },
     uNeur: { value: neurTex }, uNeur2: { value: neur2Tex }, uLink: { value: linkTex }, uLink2: { value: link2Tex },
-    uInh: { value: new THREE.Color(0x5e5e5e) }, uWarm: { value: new THREE.Color(0xff9a9a) },
+    uInh: { value: new THREE.Color(0x5e5e5e) }, uWarm: { value: new THREE.Color(0xeeeeee) },
     uSkill: { value: COLOR_SKILL }, uMem: { value: COLOR_MEM }, uHotC: { value: COLOR_HOT },
     uErrC: { value: COLOR_ERR }, uGold: { value: COLOR_GOLD }
   };
@@ -885,7 +885,7 @@
   var coreGroup = new THREE.Group();
   coreGroup.position.copy(CORE_POS);
   group.add(coreGroup);
-  var coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xff9a9a), transparent: true,
+  var coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xeeeeee), transparent: true,
     opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
   var coreHeart = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xffffff), transparent: true,
     opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -894,7 +894,7 @@
   // Само ядро — объёмное: шар живой плазмы (жилки света текут по поверхности, центр горячий) в тонкой стеклянной
   // оболочке со светящимся краем. Спрайты выше остаются мягким свечением вокруг него.
   var coreUni = { uTime: common.uTime, uBright: common.uBright, uBeat: { value: 0 }, uAct: { value: 0 },
-                  uColor: { value: new THREE.Color(0xff7777) } };
+                  uColor: { value: new THREE.Color(0xffffff) } };
   var CORE_VS = "varying vec3 vN; varying vec3 vV; varying vec3 vObj; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; vObj = position; gl_Position = projectionMatrix * mv; }";
   var coreOrb = new THREE.Mesh(new THREE.SphereGeometry(0.088, 48, 32), new THREE.ShaderMaterial({
     uniforms: coreUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: CORE_VS,
@@ -941,7 +941,7 @@
   coreGroup.add(coreOrb); coreGroup.add(coreLens);
 
   var LAYERS = [
-    { key: "think", name: "Мышление", r: 0.25, tilt: [0.35, 0, 0.1],  color: 0xff7777, n: 360, act: 0, phase: 0, opens: "core" },
+    { key: "think", name: "Мышление", r: 0.25, tilt: [0.35, 0, 0.1],  color: 0xffffff, n: 360, act: 0, phase: 0, opens: "core" },
     { key: "mem",   name: "Память",   r: 0.34, tilt: [1.2, 0.4, 0],  color: 0xe6e6e6, n: 420, act: 0, phase: 1, opens: "memory" },
     { key: "proc",  name: "Процессы", r: 0.43, tilt: [-0.5, 0.9, 0.3], color: 0xcacaca, n: 480, act: 0, phase: 2, opens: "journal" },
     { key: "data",  name: "Данные",   r: 0.52, tilt: [0.9, -0.7, 0.5], color: 0x9a9a9a, n: 540, act: 0, phase: 3, opens: "files" }
@@ -1020,7 +1020,7 @@
   sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
   sparkGeo.setAttribute("aA", new THREE.BufferAttribute(sparkA, 1));
   var sparkPts = new THREE.Points(sparkGeo, new THREE.ShaderMaterial({
-    uniforms: { uPixel: common.uPixel, uColor: { value: new THREE.Color(0xffb0b0) } },
+    uniforms: { uPixel: common.uPixel, uColor: { value: new THREE.Color(0xf0f0f0) } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: "uniform float uPixel; attribute float aA; varying float vA; void main(){ vA = aA; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = min(5.0 * uPixel * (4.5 / -mv.z), 14.0 * uPixel) * step(0.01, aA); gl_Position = projectionMatrix * mv; }",
     fragmentShader: "uniform vec3 uColor; varying float vA; void main(){ float r = length(gl_PointCoord-0.5); if (r>0.5) discard; float a = smoothstep(0.5,0.0,r)*vA; gl_FragColor = vec4(uColor*a, a); }"
@@ -1125,7 +1125,7 @@
       "  float r = length(gl_PointCoord - 0.5);",
       "  if (r > 0.5) discard;",
       "  float a = smoothstep(0.5, 0.0, r) * vA;",
-      "  gl_FragColor = vec4(vec3(0.42, 0.6, 0.78) * a, a);",
+      "  gl_FragColor = vec4(vec3(0.62) * a, a);",
       "}"
     ].join("\n")
   }));
@@ -2405,7 +2405,7 @@
       "<b>" + escapeHtml(n.name) + "</b> · " + (n.world ? n.world.toLowerCase() + " из вашего мира" : n.type === "memory" ? "память" : "навык") +
       " · зона «" + escapeHtml(n.zone) + "»<br>" +
       (n.lastMs ? "Последний раз: " + fmtDate(n.lastMs) + "<br>" : "") +
-      (scarPct ? "<span style='color:#E05555'>След ошибок: " + scarPct + "% — сойдёт, когда навык снова поработает без ошибок</span><br>" : "") +
+      (scarPct ? "<span style='color:#FFFFFF'>След ошибок: " + scarPct + "% — сойдёт, когда навык снова поработает без ошибок</span><br>" : "") +
       escapeHtml(n.desc) + "<br>" +
       "Сила: " + pct + "%<span class='bar'><i style='width:" + pct + "%'></i></span><br>" +
       "Появился: " + fmtDate(n.bornMs) + " · Использован: " + n.uses + " раз" + (n.errors ? " · Ошибок: " + n.errors : "") + "<br>" +
@@ -2596,7 +2596,7 @@
     var kinds = { heard: "Просьба", said: "Ответ Chloe", tool: "Действие", confirm: "Подтверждение", memory: "Изменение памяти", stop: "Перебили", brain: "Мышление", files: "Отмена изменения" };
     var h = "<span class='close' id='jClose'>✕</span><button class='small' id='jBack'>← Журнал</button><div class='jDetail'>" +
       "<b>" + escapeHtml(kinds[e.kind] || e.kind) + "</b> · " + escapeHtml(e.skill || "") + " · " + jDay(e.ts).toLowerCase() + " в " + jTime(e.ts) +
-      (e.ok ? "" : " · <span style='color:#E05555'>не удалось</span>") + "<br>" + escapeHtml(e.title);
+      (e.ok ? "" : " · <span style='color:#FFFFFF'>не удалось</span>") + "<br>" + escapeHtml(e.title);
     if (e.kind === "tool") {
       h += "<h4>Инструмент</h4>" + escapeHtml(d.tool || "") + (d.seconds != null ? " · " + d.seconds + " с" : "");
       h += "<h4>Что передано</h4><pre>" + escapeHtml(JSON.stringify(d.args || {}, null, 2)) + "</pre>";
@@ -2908,7 +2908,7 @@
     });
     if (!m.vault.length) h.push("<div class='row'><span style='color:#8A8A8A'>пока пусто</span></div>");
     h.push("<div class='vault'><input id='vaultPath' placeholder='~/Личное — путь к папке'><button class='small' id='vaultAdd'>сделать приватной</button>" +
-           "<div id='vaultErr' style='color:#FF7777'></div></div>");
+           "<div id='vaultErr' style='color:#FFFFFF'></div></div>");
     accessPanel.innerHTML = h.join("");
     document.getElementById("aClose").onclick = window.closeAccess;
     var api = aApi();
@@ -3309,7 +3309,7 @@
   // =======================================================
   // 14д. ПОДКЛЮЧЕНИЯ (Connector Layer)
   var connPanel = document.getElementById("connPanel"), connBtn = document.getElementById("connBtn"), connOpen = false, cnData = null, cnBusy = false;
-  var CN_DOT = { ok: "#5fb58a", off: "#8f8f8f", fail: "#ff7777", paused: "#e0a84a", planned: "#3a3a3a" };
+  var CN_DOT = { ok: "#7A7A7A", off: "#8f8f8f", fail: "#FFFFFF", paused: "#BDBDBD", planned: "#3a3a3a" };
   var CN_WORD = { ok: "работает", off: "не подключено", fail: "сломано", paused: "выключено", planned: "в плане" };
   window.closeConn = function () { connOpen = false; connBtn.classList.remove("on"); connPanel.style.display = "none"; };
   function cnApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.connectors_get ? window.pywebview.api : null; }
@@ -3784,7 +3784,7 @@
     c.clearRect(0, 0, w, h);
     c.strokeStyle = "rgba(42, 42, 42, 0.9)"; c.lineWidth = 1;
     c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
-    c.strokeStyle = asleep ? "rgba(138, 138, 138, 0.8)" : "rgba(255, 119, 119, 0.9)";
+    c.strokeStyle = asleep ? "rgba(138, 138, 138, 0.8)" : "rgba(255, 255, 255, 0.9)";
     c.lineWidth = 1.2;
     c.beginPath();
     var N = eeg.buf.length;

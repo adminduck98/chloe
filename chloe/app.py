@@ -916,7 +916,7 @@ def main():
 
     watching, dropping = [], []
     window = webview.create_window("Chloe", serve_ui(), js_api=api, width=520, height=900,
-                                   background_color="#04101a", fullscreen=args.fullscreen)
+                                   background_color="#0A0A0A", fullscreen=args.fullscreen)
     brain.window = window
     window.events.loaded += on_loaded
     window.events.before_load += brain.pause   # перезагрузка окна (после «забудь») — события ждут, а не теряются

@@ -1148,7 +1148,7 @@
     ".shTheme .refs a:hover { color: var(--ink); }",
     ".shWatch { color: var(--ink); margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); line-height: 1.5; }",
     ".shWatch::before { content: 'Дальше смотреть: '; color: var(--iron); }",
-    ".shNews a.hl { color: var(--ink); background: rgba(255,90,80,.08); }",
+    ".shNews a.hl { color: var(--ink); background: rgba(255,255,255,.08); }",
     ".shNews a b { color: var(--iron); font-weight: 400; margin-right: 6px; }",
     ".shFacts li::before { content: ''; position: absolute; left: 0; top: 14px; width: 5px; height: 5px; background: var(--coral); }",
     ".shWait { padding: 40px 16px; color: var(--iron); text-align: center; }",
