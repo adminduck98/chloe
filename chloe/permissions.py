@@ -37,15 +37,10 @@ CATEGORIES = {
     "control":      ("Мышь и клавиатура", "клики, печать, клавиши, окна, буфер обмена", {"mouse_click", "type_text", "press_keys", "scroll", "window", "clipboard"}, "allow"),
     "internet":     ("Интернет", "поиск, сайты, YouTube, скачивание", {"web_search", "read_web_page", "show", "open_url", "play_youtube", "download_file", "weather"}, "allow"),
     "telegram":     ("Telegram", "читать и отправлять сообщения", {"tg_read", "tg_unread", "tg_send"}, "allow"),
-    "home":         ("Умный дом", "Home Assistant: смотреть и управлять устройствами (важные — с вопросом)", {"home", "devices"}, "allow"),
     "calendar":     ("Календарь Google", "смотреть, добавлять и удалять события (добавление и удаление — с подтверждением)", {"calendar"}, "allow"),
-    "mediaserver":  ("Медиатека HolyArrs", "что качается, календарь, поиск; запрос фильма или сериала — с подтверждением", {"holyarrs"}, "allow"),
-    "youtube":      ("YouTube", "статистика канала (только чтение); публикует пользователь сам", {"youtube"}, "allow"),
     "voice_studio": ("Озвучка", "озвучивать тексты и документы в mp3 (аудиокниги)", {"narrate"}, "allow"),
-    "finance":      ("Финансы", "список подписок и платежей пользователя (к банку не подключается)", {"subscriptions"}, "allow"),
-    "social":       ("Соцсети", "контент-план и посты; публикация в Telegram-канал — только после «да»", {"social"}, "allow"),
-    "memory":       ("Память", "запоминать, забывать, история разговоров", {"remember", "forget", "conversation_log", "sleep_now", "visual_memory"}, "allow"),
-    "knowledge":    ("База знаний", "изучать документы и отвечать по ним", {"learn_document", "ask_knowledge", "list_knowledge", "forget_document", "knowledge_map"}, "allow"),
+    "memory":       ("Память", "запоминать, забывать, история разговоров", {"remember", "forget", "conversation_log"}, "allow"),
+    "knowledge":    ("База знаний", "изучать документы и отвечать по ним", {"learn_document", "ask_knowledge", "list_knowledge", "forget_document"}, "allow"),
     "projects":     ("Проекты", "задачи, решения и состояние проектов (git, GitHub)", {"projects", "project_overview", "project_task", "project_note", "goals", "mission"}, "allow"),
     "power":        ("Питание", "выключение, перезагрузка, сон, блокировка", {"power"}, "allow"),   # выключение и так спрашивает
 }

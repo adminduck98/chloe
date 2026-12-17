@@ -19,8 +19,6 @@ from .config import ACTIVE_WINDOW, BRAIN_FILE, DATA, EXIT_WORDS, STOP_WORDS, UI_
 from .journal import journal
 from .learning import match_trigger
 from .reminders import watcher as reminder_watcher
-from . import sleep
-from .sleep import start as sleep_watcher
 from .memory import forget_memory, memory, rewrite_memory
 from .settings import settings
 from .signals import Typed, busy, commands, heard_q, interrupt, is_stop, seen_text, state
@@ -75,24 +73,6 @@ def startup_notices():
         return ""
 
 
-def payment_notice(today=None):
-    """При включении, раз в день — что спишется сегодня или завтра (утренняя сводка говорит об этом сама)."""
-    try:
-        import datetime
-
-        from .finance import finance, upcoming_text
-
-        today = today or datetime.date.today()
-        if settings.get("pay_notice_day") == today.isoformat():
-            return ""
-        text = upcoming_text(finance.due(1, today), today)
-        if text:
-            settings.set("pay_notice_day", today.isoformat())
-        return " " + text if text else ""
-    except Exception:
-        return ""
-
-
 def startup_reminder():
     """При включении — важные задачи проектов (приоритет «важно», не сделаны).
     Только после «приступаем к работе»: пока пользователь этого не сказал, Хлоя о задачах молчит."""
@@ -123,31 +103,22 @@ def assistant(args):
     client = make_client()
     messages = []
     from .greeting import greeting
-    voice.say(greeting() + startup_notices() + payment_notice() + startup_reminder())
+    voice.say(greeting() + startup_notices() + startup_reminder())
     state["listen_until"] = time.time() + ACTIVE_WINDOW
     if voice.enabled and not args.text:
         threading.Thread(target=recorder, daemon=True, name="recorder").start()
         threading.Thread(target=listener, daemon=True, name="listener").start()
-    from . import mediapause, voiceprint
-
-    if voiceprint.MODE != "name" and not voiceprint.MODEL.exists():   # узнавание голоса: модель — один раз, в фоне
-        threading.Thread(target=voiceprint.install, daemon=True, name="voiceprint-install").start()
+    from . import mediapause
 
     def announce(text):   # важное само по себе (напоминание, готово, новость): музыка и видео — на паузу, потом сказать
         mediapause.announce(voice.say, text)
     threading.Thread(target=reminder_watcher, args=(announce,), daemon=True, name="reminders").start()
-    from .tools import social as social_tool
-
-    social_tool.start(announce)   # запланированные посты: одобренные — в канал, остальные — напоминание и пакет
     from . import workflows as wf
 
     wf.start()                     # автоматизации: по расписанию и по событиям — как обычные просьбы, со всеми проверками
     from . import missions, proactive
 
     proactive.start(announce)     # подсказки: в режиме «Сама предлагает» — иногда вслух, по правилам
-    from . import holyarrs
-
-    holyarrs.start(announce)      # HolyArrs: запрошенное скачалось — сказать один раз (не ночью, не посреди разговора)
     missions.start(announce)      # задания: шаги по одному, когда Chloe свободна; прерванные — по слову «продолжи задание»
     from .voice import warm_phrases
 
@@ -156,13 +127,8 @@ def assistant(args):
         from .system_state import profile_loop
 
         threading.Thread(target=profile_loop, daemon=True, name="profile").start()
-    from . import visual as visual_mem
-
-    visual_mem.start()             # визуальная память: новые скриншоты и картинки — описание и поиск
     vision.on_window = lambda title, private: brain.js("chloeSee", "" if private else title[:80], bool(private), vision.enabled)
     vision.start()   # постоянное зрение: глаза смотрят на экран в фоне
-    sleep.namer = lambda prompt: ask_short(client, prompt)   # названия тем во сне
-    sleep_watcher()   # ночью, в тишине — уборка памяти
 
     idle = {"sent": False}
 
@@ -505,48 +471,6 @@ class Api:
         }
 
     # связи и история: граф знаний для панели «Связи»
-    def graph_overview(self):
-        from .graph import graph
-
-        nodes, edges = graph.build()
-        deg = {}
-        for e in edges:
-            if e["kind"] != "project":
-                deg[e["a"]] = deg.get(e["a"], 0) + 1
-                deg[e["b"]] = deg.get(e["b"], 0) + 1
-        hubs = sorted((n for n in nodes.values() if n["type"] != "project"), key=lambda n: -deg.get(n["id"], 0))[:14]
-        slim = lambda n: {"id": n["id"], "type": n["type"], "title": n["title"], "links": deg.get(n["id"], 0)}   # noqa: E731
-        return {"stats": graph.stats(), "projects": [slim(n) for n in nodes.values() if n["type"] == "project"],
-                "hubs": [slim(n) for n in hubs if deg.get(n["id"])]}
-
-    def graph_node(self, node_id):
-        from .graph import graph
-
-        nodes, _ = graph.build()
-        n = nodes.get(str(node_id))
-        if not n:
-            return None
-        keep = ("id", "type", "title", "text", "ts", "project", "status", "path", "zone")
-        return {"node": {k: n.get(k) for k in keep},
-                "near": [{"id": x["node"]["id"], "type": x["node"]["type"], "title": x["node"]["title"], "kind": x["kind"],
-                          "why": x["why"]} for x in graph.neighbors(n["id"])[:60]]}
-
-    def graph_search(self, query):
-        from .graph import graph
-
-        return [{"id": n["id"], "type": n["type"], "title": n["title"]} for n in graph.find(str(query), 12)]
-
-    def graph_timeline(self, node_id="", days=0):
-        from .graph import graph
-
-        ev = graph.timeline(query=str(node_id) or None, days=int(days) or None, limit=120)
-        return [{"ts": e["ts"], "what": e["what"], "id": e["node"]["id"], "type": e["node"]["type"], "title": e["node"]["title"]} for e in ev]
-
-    def graph_unlink(self, a, b):
-        from .graph import graph
-
-        return graph.unlink(str(a), str(b))
-
     # подключения: реестр, проверка, выключить/включить, забыть
     def connectors_get(self, deep=False):
         from . import connectors
@@ -577,30 +501,6 @@ class Api:
         return goals.set_step(int(sid), str(status))
 
     # визуальная память: галерея и поиск
-    def visual_search(self, query="", limit=40):
-        import base64 as b64
-
-        from . import visual as vm
-
-        out = []
-        for r in vm.visual.search(str(query or ""), limit=int(limit or 40)):
-            full = vm.visual.get(r["id"], thumb=True)
-            out.append(dict(r, thumb="data:image/jpeg;base64," + b64.standard_b64encode(full["thumb"]).decode() if full and full["thumb"] else "",
-                            source_name=vm.SOURCES.get(r["source"], r["source"])))
-        return {"items": out, "stats": vm.visual.stats()}
-
-    def visual_open(self, vid):
-        from . import visual as vm
-        from .tools.pics import open_item
-
-        item = vm.visual.get(int(vid))
-        return open_item(item) if item else None
-
-    def visual_forget(self, vid):
-        from . import visual as vm
-
-        return vm.visual.forget(int(vid))
-
     # подсказки
     def proactive_get(self):
         from . import proactive

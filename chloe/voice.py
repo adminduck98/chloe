@@ -15,7 +15,7 @@ with warnings.catch_warnings():   # audioop помечен устаревшим,
     warnings.simplefilter("ignore", DeprecationWarning)
     import audioop
 
-from . import addressee, config, gigaam, voiceprint, persona, phrase_cache, qwen_audio, speech_stream
+from . import addressee, config, gigaam, persona, phrase_cache, qwen_audio, speech_stream
 from .brain import brain
 from .ears import ears, has_wake
 from .config import DATA, LANG, NO_WORDS, PAUSE, PHRASE_LIMIT, PIPER_VOICE, STOP_WORDS, TTS, VOICES, VOICES_DIR, YES_WORDS
@@ -629,18 +629,6 @@ def route_phrase(audio, started):
     if voice.awaiting and not overlapped:
         return "cloud"                                   # ответ «да/нет» на её вопрос
     working = busy.is_set() or overlapped
-    if not working and time.time() < voice.enroll_until:
-        threading.Thread(target=learn_if_speech, args=(audio,), daemon=True).start()
-        return "skip"                                    # «запомни мой голос»: сейчас только слушает и запоминает
-    if not working and voiceprint.ready():               # голос владельца — первым: и в окне, и в продолжении
-        mine, sc = voiceprint.is_owner(audio)
-        if sc is not None:
-            print("[голос: {:.2f} — {}]".format(sc, "хозяин" if mine else "не хозяин"))
-        if mine:
-            voice.reason = "owner"
-            voice.owner_at = time.time()                 # фраза из кусков: хватит одного узнанного куска
-            # узнанное в отпечаток НЕ добавляем: 16.11.2026 так в него попал шум комнаты, и шум стал «хозяином»
-            return "cloud"                               # голос владельца — ей, без «Хлоя»
     if not working and time.time() < state["listen_until"] and addressee.window_open_for(voice.last_said):
         voice.reason = "window"
         return "cloud"                                   # окно после её вопроса: ответ без «Хлоя»
@@ -658,20 +646,11 @@ def route_phrase(audio, started):
         return "cloud" if seconds <= SHORT_PHRASE else "skip"
     if has_wake(local):
         voice.reason = "wake"
-        if voiceprint.available() and len(words(local)) >= 2:   # «Хлоя …» — голос владельца: пополнить отпечаток
-            threading.Thread(target=voiceprint.learn, args=(audio,), daemon=True).start()
         return "cloud"
     if local:   # шум без слов не печатаем — его слишком много
         print("[не Хлое — не отправлено: {}]".format(local[:60]))
         overheard(local)
     return "skip"
-
-
-def learn_if_speech(audio):
-    """В отпечаток — только речь: офлайн-слух расслышал хотя бы два слова (шум, вентилятор, эхо — нет)."""
-    local = ears.hear(audio)
-    if local and len(words(local)) >= 2:
-        voiceprint.learn(audio)
 
 
 def overheard(text):

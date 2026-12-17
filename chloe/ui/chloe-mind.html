@@ -258,26 +258,6 @@
   #accessPanel .seg button.on.block { color: var(--coral); border-color: var(--coral); }
   #accessPanel .vault input { width: 100%; box-sizing: border-box; margin: 6px 0; }
   /* проекты: список и задачи */
-  #linksPanel .tabs { display: flex; gap: 18px; margin: 10px 0 6px; border-bottom: 1px solid var(--line); }
-  #linksPanel .tabs span { cursor: pointer; color: var(--iron); padding: 6px 0; border-bottom: 1px solid transparent; margin-bottom: -1px; }
-  #linksPanel .tabs span.on { color: var(--ink); border-color: var(--bone); }
-  #linksPanel .lrow { padding: 8px 0; border-bottom: 1px solid #161616; cursor: pointer; display: grid; grid-template-columns: 86px 1fr auto; gap: 8px; align-items: baseline; }
-  #linksPanel .lrow:hover .t { color: var(--coral); }
-  #linksPanel .lrow .k { color: var(--iron); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-  #linksPanel .lrow .t { color: var(--ink); overflow-wrap: anywhere; }
-  #linksPanel .lrow .w { color: var(--iron); font-size: 11px; grid-column: 2 / 4; }
-  #linksPanel .lrow .x { color: var(--iron); cursor: pointer; padding: 0 4px; }
-  #linksPanel .lrow .x:hover { color: var(--coral); }
-  #linksPanel .day { color: var(--iron); font-size: 12px; margin: 14px 0 2px; letter-spacing: .06em; }
-  #linksPanel .back { cursor: pointer; color: var(--iron); font-size: 12px; }
-  #linksPanel .back:hover { color: var(--coral); }
-  #linksPanel svg { width: 100%; height: 230px; display: block; margin: 6px 0; }
-  #linksPanel svg line { stroke: #2a2a2a; stroke-width: 1; } #linksPanel svg line.manual { stroke: var(--coral); } #linksPanel svg line.auto { stroke: #555; }
-  #linksPanel svg circle { fill: #8F8F8F; cursor: pointer; } #linksPanel svg circle.c { fill: var(--coral); }
-  #linksPanel svg circle.doc { fill: #D6D6D6; } #linksPanel svg circle.task { fill: #8F8F8F; } #linksPanel svg circle.memory { fill: #B0B0B0; }
-  #linksPanel svg text { fill: var(--iron); font-size: 9px; pointer-events: none; }
-  #linksPanel input { width: 100%; box-sizing: border-box; margin: 8px 0 4px; }
-  #linksPanel .body { color: var(--bone); margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; font-size: 13px; }
   #actionsPanel .safe { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   #actionsPanel .safe.on { border-color: var(--coral); color: var(--coral); }
   #actionsPanel .safe button { background: transparent; border: 1px solid var(--bone); color: var(--ink); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; }
@@ -313,17 +293,6 @@
   #actionsPanel .modes { display: flex; gap: 0; margin: 4px 0 8px; border: 1px solid var(--line); width: max-content; }
   #actionsPanel .modes span { padding: 4px 10px; font-size: 12px; color: var(--iron); cursor: pointer; }
   #actionsPanel .modes span.on { color: var(--ink); background: #1c1c1c; }
-  #picsPanel input { width: 100%; box-sizing: border-box; margin: 10px 0 8px; }
-  #picsPanel .pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  #picsPanel .pc { position: relative; cursor: pointer; border: 1px solid #1c1c1c; aspect-ratio: 4 / 3; overflow: hidden; background: #0d0d0d; }
-  #picsPanel .pc img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; } #picsPanel .pc:hover img, #picsPanel .pc.sel img { opacity: 1; }
-  #picsPanel .pc.sel { border-color: var(--coral); }
-  #picsPanel .pc span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; color: var(--bone); background: rgba(0,0,0,.6); padding: 2px 5px; }
-  #picsPanel .pcard { border: 1px solid var(--line); padding: 8px; margin-bottom: 10px; }
-  #picsPanel .pcard img { width: 100%; display: block; margin-bottom: 6px; } #picsPanel .pcard .t { color: var(--ink); font-size: 13px; }
-  #picsPanel .pcard .d { color: var(--iron); font-size: 11px; margin-top: 3px; overflow-wrap: anywhere; }
-  #picsPanel .pcard button { background: transparent; border: 1px solid var(--line); color: var(--bone); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; margin-top: 6px; }
-  #picsPanel .pcard button:hover { color: var(--coral); border-color: var(--coral); }
   #projectsPanel .back { cursor: pointer; color: var(--iron); font-size: 12px; }
   #projectsPanel .back:hover { color: var(--coral); }
   #projectsPanel .prow { padding: 10px 0; border-bottom: 1px solid #161616; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
@@ -472,10 +441,8 @@
     <div id="phonePanel" class="panel"></div>
     <div id="accessPanel" class="panel"></div>
     <div id="projectsPanel" class="panel"></div>
-    <div id="linksPanel" class="panel"></div>
     <div id="actionsPanel" class="panel"></div>
     <div id="connPanel" class="panel"></div>
-    <div id="picsPanel" class="panel"></div>
   </div>
   <div id="eeg">
     <canvas id="eegCanvas"></canvas>
@@ -494,11 +461,9 @@
       <button id="projectsBtn">Проекты</button>
       <button id="memoryBtn">Память</button>
       <button id="journalBtn">Журнал</button>
-      <button id="linksBtn">Связи</button>
       <button id="moreTogglesBtn" aria-haspopup="true" aria-expanded="false">Ещё</button>
       <div id="moreMenu">
         <button id="connBtn">Подключения</button>
-        <button id="picsBtn">Картинки</button>
         <button id="filesBtn">Файлы</button>
         <button id="phoneBtn">Телефон</button>
         <button id="accessBtn">Доступ</button>
@@ -3086,134 +3051,7 @@
   };
 
 
-  // =======================================================
-  // 14б. СВЯЗИ: история (Timeline) и граф знаний
-  var linksPanel = document.getElementById("linksPanel"), linksBtn = document.getElementById("linksBtn"), linksOpen = false;
-  var lTab = "time", lNode = null, lTrail = [];
-  var L_TYPE = { project: "проект", bigoal: "цель", gstep: "этап", task: "задача", decision: "решение", idea: "идея", goal: "цель", doc: "документ", memory: "память" };
-  window.closeLinks = function () { linksOpen = false; linksBtn.classList.remove("on"); linksPanel.style.display = "none"; };
-  function lApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.graph_overview ? window.pywebview.api : null; }
-  function lHead() {
-    return "<span class='close' id='lkClose'>✕</span><b>Связи</b>" +
-      "<div class='tabs'><span data-tab='time' class='" + (lTab === "time" ? "on" : "") + "'>История</span>" +
-      "<span data-tab='graph' class='" + (lTab === "graph" ? "on" : "") + "'>Граф</span></div>";
-  }
-  function lRow(n, extra) {
-    return "<div class='lrow' data-id='" + escapeHtml(n.id) + "'><span class='k'>" + (L_TYPE[n.type] || n.type) + "</span><span class='t'>" +
-      escapeHtml(n.title) + "</span>" + (extra || "<span></span>") + "</div>";
-  }
-  function lWire() {
-    document.getElementById("lkClose").onclick = window.closeLinks;
-    linksPanel.querySelectorAll(".tabs span").forEach(function (t) {
-      t.onclick = function () { lTab = t.getAttribute("data-tab"); lNode = null; lTrail = []; loadLinks(); };
-    });
-    linksPanel.querySelectorAll("[data-id]").forEach(function (r) {
-      r.onclick = function (e) {
-        if (e.target.classList && e.target.classList.contains("x")) return;
-        if (lNode) lTrail.push(lNode);
-        lTab = "graph"; lNode = r.getAttribute("data-id"); loadLinks();
-      };
-    });
-  }
-  function lDate(ts) { var d = new Date(ts * 1000); return ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + d.getFullYear(); }
-  function lTime(ts) { var d = new Date(ts * 1000); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function renderTimeline(ev, h) {
-    var day = null;
-    if (!ev.length) h.push("<div style='color:#8A8A8A'>Истории пока нет.</div>");
-    ev.forEach(function (e) {
-      var d = lDate(e.ts);
-      if (d !== day) { day = d; h.push("<div class='day'>" + d + "</div>"); }
-      h.push("<div class='lrow' data-id='" + escapeHtml(e.id) + "'><span class='k'>" + lTime(e.ts) + "</span><span class='t'>" +
-             escapeHtml(e.title) + "</span><span></span><span class='w'>" + escapeHtml(e.what) + "</span></div>");
-    });
-  }
-  function radial(node, near) {
-    var W = 320, H = 230, cx = W / 2, cy = H / 2, R = 88, list = near.slice(0, 14), o = [];
-    list.forEach(function (x, i) {
-      var a = -Math.PI / 2 + i * 2 * Math.PI / list.length, px = cx + R * Math.cos(a), py = cy + R * Math.sin(a);
-      o.push("<line class='" + x.kind + "' x1='" + cx + "' y1='" + cy + "' x2='" + px.toFixed(1) + "' y2='" + py.toFixed(1) + "'/>");
-      o.push("<circle class='" + x.type + "' data-id='" + escapeHtml(x.id) + "' cx='" + px.toFixed(1) + "' cy='" + py.toFixed(1) + "' r='5'><title>" +
-             escapeHtml((L_TYPE[x.type] || x.type) + ": " + x.title) + "</title></circle>");
-      var tx = px + (Math.cos(a) > 0.2 ? 8 : Math.cos(a) < -0.2 ? -8 : 0), anchor = Math.cos(a) > 0.2 ? "start" : Math.cos(a) < -0.2 ? "end" : "middle";
-      o.push("<text x='" + tx.toFixed(1) + "' y='" + (py + (Math.sin(a) > 0.5 ? 14 : Math.sin(a) < -0.5 ? -9 : 3)).toFixed(1) + "' text-anchor='" + anchor + "'>" +
-             escapeHtml(x.title.slice(0, 16)) + "</text>");
-    });
-    o.push("<circle class='c' cx='" + cx + "' cy='" + cy + "' r='8'/>");
-    return "<svg viewBox='0 0 " + W + " " + H + "'>" + o.join("") + "</svg>";
-  }
-  function loadLinks() {
-    var api = lApi(); if (!api || !linksOpen) return;
-    if (lTab === "time" && !lNode) {
-      api.graph_timeline("", 0).then(function (ev) {
-        var h = [lHead(), "<div style='color:#8A8A8A'>Что и когда появилось: задачи, решения, идеи, документы, воспоминания. Нажмите на запись — её связи.</div>"];
-        renderTimeline(ev, h);
-        linksPanel.innerHTML = h.join(""); lWire();
-      });
-      return;
-    }
-    if (!lNode) {
-      api.graph_overview().then(function (ov) {
-        var st = ov.stats, h = [lHead(), "<div style='color:#8A8A8A'>" + st.nodes + " объектов · " + st.edges + " связей (" +
-          (st.kinds.auto || 0) + " найдены сами, " + (st.kinds.manual || 0) + " вручную). Голосом: «что связано с…», «свяжи … с …».</div>",
-          "<input id='lkFind' placeholder='найти: слово из названия'>", "<div id='lkFound'></div>", "<h4>Проекты</h4>"];
-        ov.projects.forEach(function (n) { h.push(lRow(n)); });
-        h.push("<h4>Самые связанные</h4>");
-        ov.hubs.forEach(function (n) { h.push(lRow(n, "<span class='k'>" + n.links + "</span>")); });
-        linksPanel.innerHTML = h.join(""); lWire();
-        var inp = document.getElementById("lkFind"), timer = null;
-        inp.oninput = function () {
-          clearTimeout(timer);
-          timer = setTimeout(function () {
-            var q = inp.value.trim(), box = document.getElementById("lkFound");
-            if (!q) { box.innerHTML = ""; return; }
-            api.graph_search(q).then(function (list) {
-              box.innerHTML = list.length ? list.map(function (n) { return lRow(n); }).join("") : "<div style='color:#8A8A8A'>не найдено</div>";
-              lWire();
-            });
-          }, 250);
-        };
-      });
-      return;
-    }
-    api.graph_node(lNode).then(function (r) {
-      if (!r) { lNode = null; loadLinks(); return; }
-      var n = r.node, h = [lHead(), "<span class='back' id='lkBack'>← назад</span><br><span class='k' style='color:#8A8A8A;font-size:11px;letter-spacing:.06em'>" +
-        (L_TYPE[n.type] || n.type).toUpperCase() + (n.ts ? " · " + lDate(n.ts) : "") + (n.status ? " · " + n.status : "") + "</span><br><b>" + escapeHtml(n.title) + "</b>"];
-      if (n.text && n.text !== n.title) h.push("<div class='body'>" + escapeHtml(n.text.slice(0, 900)) + "</div>");
-      if (n.path) h.push("<div style='color:#8A8A8A;font-size:12px'>источник: " + escapeHtml(n.path) + "</div>");
-      if (r.near.length) h.push(radial(n, r.near));
-      h.push("<h4>Связи (" + r.near.length + ")</h4>");
-      if (!r.near.length) h.push("<div style='color:#8A8A8A'>связей пока нет — скажите «Хлоя, свяжи это с…»</div>");
-      r.near.forEach(function (x) {
-        h.push("<div class='lrow' data-id='" + escapeHtml(x.id) + "'><span class='k'>" + (L_TYPE[x.type] || x.type) + "</span><span class='t'>" + escapeHtml(x.title) +
-               "</span>" + (x.kind !== "project" ? "<span class='x' data-x='" + escapeHtml(x.id) + "' title='убрать связь'>×</span>" : "<span></span>") +
-               "<span class='w'>" + escapeHtml(x.why) + "</span></div>");
-      });
-      linksPanel.innerHTML = h.join(""); lWire();
-      document.getElementById("lkBack").onclick = function () { lNode = lTrail.pop() || null; loadLinks(); };
-      linksPanel.querySelectorAll("svg circle[data-id]").forEach(function (c) {
-        c.onclick = function () { lTrail.push(lNode); lNode = c.getAttribute("data-id"); loadLinks(); };
-      });
-      linksPanel.querySelectorAll(".x").forEach(function (b) {
-        b.onclick = function (e) { e.stopPropagation(); api.graph_unlink(lNode, b.getAttribute("data-x")).then(loadLinks); };
-      });
-    });
-  }
-  linksBtn.onclick = function () {
-    touch();
-    if (linksOpen) { window.closeLinks(); return; }
-    if (!lApi()) return;
-    info.style.display = "none"; selected = null;
-    if (statsOpen) toggleStats(false);
-    closeJournal(); closeMemory(); closeFiles(); if (phonePanel) closePhone(); if (window.closeAccess) window.closeAccess(); window.closeProjects(); if (window.closeWorld) window.closeWorld(); if (window.closeActions) window.closeActions(); if (window.closeConn) window.closeConn(); if (window.closePics) window.closePics(); if (window.closeConn) window.closeConn(); if (window.closePics) window.closePics();
-    linksOpen = true; linksBtn.classList.add("on");
-    linksPanel.style.display = "block";
-    linksPanel.innerHTML = "<span class='close' id='lkClose'>✕</span><b>Связи</b><br>Загружаю…";
-    document.getElementById("lkClose").onclick = window.closeLinks;
-    loadLinks();
-  };
-
-
+  window.closeLinks = function () {};   // панель «Связи» убрана; другие панели по-прежнему её «закрывают»
   window.closeWorld = function () {};   // панель «Мир» с глобусом убрана; другие панели по-прежнему её «закрывают»
   // =======================================================
   // 14г. ДЕЙСТВИЯ (Action Center) и безопасный режим
@@ -3383,63 +3221,7 @@
   };
 
 
-  // =======================================================
-  // 14е. КАРТИНКИ (визуальная память)
-  var picsPanel = document.getElementById("picsPanel"), picsBtn = document.getElementById("picsBtn"), picsOpen = false, pcData = null, pcQuery = "", pcSel = null;
-  window.closePics = function () { picsOpen = false; picsBtn.classList.remove("on"); picsPanel.style.display = "none"; };
-  function pcApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.visual_search ? window.pywebview.api : null; }
-  function pcWhen(ts) { var d = new Date(ts * 1000); return ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function renderPics() {
-    if (!picsOpen) return;
-    var h = ["<span class='close' id='pcClose'>✕</span><b>Картинки</b>"];
-    var total = pcData ? Object.keys(pcData.stats).reduce(function (s, k) { return s + pcData.stats[k]; }, 0) : 0;
-    h.push("<div style='color:#8A8A8A'>Что Хлоя видела: скриншоты, экран телефона, свои картинки. В памяти: " + total +
-           ". Голосом: «найди скриншот с…», «покажи картинку с прошлой недели».</div>");
-    h.push("<input id='pcFind' placeholder='что на картинке: кот, ошибка, логотип…' value='" + escapeHtml(pcQuery) + "'>");
-    if (!pcData) h.push("<div>Загружаю…</div>");
-    else if (!pcData.items.length) h.push("<div style='color:#8A8A8A'>" + (pcQuery ? "ничего похожего" : "пока пусто — скриншоты появятся сами") + "</div>");
-    else {
-      if (pcSel) {
-        var s = pcData.items.filter(function (x) { return x.id === pcSel; })[0];
-        if (s) h.push("<div class='pcard'><img src='" + s.thumb + "'><div class='t'>" + escapeHtml(s.caption) + "</div>" +
-                      (s.seen_text ? "<div class='d'>текст: " + escapeHtml(s.seen_text) + "</div>" : "") +
-                      "<div class='d'>" + escapeHtml(s.source_name) + " · " + pcWhen(s.ts) + (s.title ? " · " + escapeHtml(s.title) : "") + "</div>" +
-                      "<div class='b'><button data-pc-open='" + s.id + "'>открыть</button> <button data-pc-forget='" + s.id + "'>забыть</button></div></div>");
-      }
-      h.push("<div class='pgrid'>");
-      pcData.items.forEach(function (x) {
-        h.push("<div class='pc" + (x.id === pcSel ? " sel" : "") + "' data-pc='" + x.id + "' title='" + escapeHtml(x.caption) + "'><img src='" + x.thumb + "'><span>" + pcWhen(x.ts) + "</span></div>");
-      });
-      h.push("</div>");
-    }
-    picsPanel.innerHTML = h.join("");
-    document.getElementById("pcClose").onclick = window.closePics;
-    var inp = document.getElementById("pcFind"), timer = null;
-    inp.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { pcQuery = inp.value.trim(); pcSel = null; loadPics(true); }, 300); };
-    picsPanel.querySelectorAll("[data-pc]").forEach(function (el) { el.onclick = function () { pcSel = +el.getAttribute("data-pc"); renderPics(); }; });
-    picsPanel.querySelectorAll("[data-pc-open]").forEach(function (b) { b.onclick = function () { pcApi().visual_open(+b.getAttribute("data-pc-open")); }; });
-    picsPanel.querySelectorAll("[data-pc-forget]").forEach(function (b) {
-      b.onclick = function () { if (!window.confirm("Забыть эту картинку? Сам файл останется.")) return; pcApi().visual_forget(+b.getAttribute("data-pc-forget")).then(function () { pcSel = null; loadPics(); }); };
-    });
-  }
-  function loadPics(keepFocus) {
-    var api = pcApi(); if (!api || !picsOpen) return;
-    api.visual_search(pcQuery, 60).then(function (r) {
-      pcData = r; renderPics();
-      if (keepFocus) { var i = document.getElementById("pcFind"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
-    });
-  }
-  picsBtn.onclick = function () {
-    touch();
-    if (picsOpen) { window.closePics(); return; }
-    if (!pcApi()) return;
-    info.style.display = "none"; selected = null;
-    if (statsOpen) toggleStats(false);
-    closeJournal(); closeMemory(); closeFiles(); if (phonePanel) closePhone(); if (window.closeAccess) window.closeAccess(); window.closeProjects(); window.closeLinks(); window.closeWorld(); window.closeActions(); window.closeConn();
-    picsOpen = true; picsBtn.classList.add("on");
-    picsPanel.style.display = "block";
-    renderPics(); loadPics();
-  };
+  window.closePics = function () {};    // панель «Картинки» (визуальная память) убрана
 
   // =======================================================
   // 15. СТАТИСТИКА

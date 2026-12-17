@@ -19,7 +19,7 @@ from .config import JOURNAL_FILE
 AGENTS = {
     "researcher": {
         "name": "Исследователь", "model": "fast", "steps": 14,
-        "tools": {"web_search", "read_web_page", "ask_knowledge", "list_knowledge", "knowledge_map", "system_info"},
+        "tools": {"web_search", "read_web_page", "ask_knowledge", "list_knowledge", "system_info"},
         "brief": "Ты — агент-исследователь Chloe. Найди ответ в нескольких независимых источниках, сравни их и напиши отчёт: "
                  "главный вывод, 3–6 фактов с источником у каждого (название сайта или документа), где источники расходятся, "
                  "чего не удалось проверить. Не выдумывай: нет источника — так и напиши.",
@@ -33,7 +33,7 @@ AGENTS = {
     },
     "developer": {
         "name": "Разработчик", "model": "strong", "steps": 14,
-        "tools": {"self_improve", "projects", "project_overview", "read_text_file", "list_folder", "search_files",
+        "tools": {"projects", "project_overview", "read_text_file", "list_folder", "search_files",
                   "system_state", "actions"},
         "brief": "Ты — агент-разработчик Chloe. Разбери вопрос по коду или проекту: прочитай нужные файлы, посмотри ошибки "
                  "в журнале и лаборатории, состояние проекта. Отчёт: в чём дело, где именно (файл и функция), что предлагаешь. "
@@ -41,14 +41,14 @@ AGENTS = {
     },
     "projects": {
         "name": "Менеджер проектов", "model": "fast", "steps": 10,
-        "tools": {"project_overview", "projects", "knowledge_map", "actions", "workflows", "calendar", "system_info"},
+        "tools": {"project_overview", "projects", "actions", "workflows", "calendar", "system_info"},
         "brief": "Ты — агент-менеджер проектов Chloe. Собери картину: где проект сейчас, что сделано недавно, что важно, что "
                  "застряло, какие решения приняты и почему. Отчёт: состояние одной фразой, 3–5 пунктов, один следующий шаг. "
                  "Задачи не создаёшь и не меняешь — только предлагаешь.",
     },
     "creative": {
         "name": "Творец", "model": "fast", "steps": 8,
-        "tools": {"web_search", "knowledge_map", "project_overview", "narrate"},
+        "tools": {"web_search", "project_overview", "narrate"},
         "brief": "Ты — творческий агент Chloe. Придумай и сделай: идеи и тексты; озвучку в mp3 — narrate, если просили. "
                  "Отчёт: что придумала и сделала, где файлы.",
     },

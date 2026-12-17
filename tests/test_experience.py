@@ -12,7 +12,6 @@ from chloe.memory import memory
 from chloe.signals import interrupt
 from chloe.thinking import think
 from chloe.tools import run_tool
-from chloe.tools.replay import past_task
 from chloe.voice import voice
 
 voice.enabled = False
@@ -107,21 +106,6 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(c.of("chloeTask"), [()])
         self.assertEqual(c.of("chloeRecall"), [("Сестру зовут Мадина",)])
         self.assertTrue(any(e["title"].startswith("Вспомнила") for e in journal.list(limit=5)))
-
-    def test_replay_last_task(self):
-        journal.add("heard", "Голос", "покажи домашнюю папку")
-        run_tool("system_info", {})
-        run_tool("list_folder", {"path": str(HOME)})
-        journal.add("heard", "Голос", "покажи, как ты это сделала")   # текущая задача — не она
-        title, steps = past_task(1)
-        self.assertEqual(title, "покажи домашнюю папку")
-        self.assertEqual([s["skill"] for s in steps], ["Система", "Файлы"])
-        with Calls() as c:
-            out, _, failed = run_tool("replay_task", {})
-        self.assertFalse(failed, out)
-        self.assertEqual(c.of("chloeReplay")[0][0], "покажи домашнюю папку")
-        self.assertIn("Система → Файлы", out)
-
 
 if __name__ == "__main__":
     unittest.main()

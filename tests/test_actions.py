@@ -23,7 +23,7 @@ class SafeMode(unittest.TestCase):
     def test_blocks_actions_but_not_self_check(self):
         safemode.enable("тест")
         for tool, args in (("run_command", {"command": "ls"}), ("tg_send", {"chat": "x", "text": "y"}), ("read_text_file", {"path": "~/a"}),
-                           ("web_search", {"query": "x"}), ("social", {"action": "list"}), ("phone", {"action": "status"})):
+                           ("web_search", {"query": "x"})):
             verdict = permissions.check(tool, args)
             self.assertEqual(verdict[0], "block", tool)
             self.assertIn("безопасный режим", verdict[1])
@@ -48,19 +48,6 @@ class SafeMode(unittest.TestCase):
         self.assertIn("зрение снова включено", back)
         self.assertTrue(settings.get("vision"))                       # настройка пользователя не тронута
         self.assertFalse(safemode.on())
-
-    def test_automations_paused(self):
-        from chloe.tools import social as ts
-
-        safemode.enable("тест")
-        with mock.patch.object(ts.social, "due_now") as due:
-            stop = threading.Event()
-            t = threading.Thread(target=ts.watcher, args=(lambda x: None, 0.01, stop))
-            t.start()
-            time.sleep(0.05)
-            stop.set()
-            t.join(2)
-        due.assert_not_called()
 
     def test_tool_off_needs_yes(self):
         self.assertIn("Безопасный режим", center.tool_safe_mode({"action": "on"}))

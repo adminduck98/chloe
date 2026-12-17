@@ -69,23 +69,6 @@ def from_goals(now):
             for x in goals.attention(now)]
 
 
-def from_lab(now):
-    out = []
-    from . import lab as L
-
-    proposed = {r["title"] for r in L.lab.items(50)}
-    for p in L.problems(7, now):
-        if p["count"] >= 3 and p["kind"] != "correction" and p["title"] not in proposed:
-            out.append(tip("lab:" + p["key"], "Разобрать повторяющуюся ошибку?", "«{}» — {} раз за неделю".format(p["title"][:70], p["count"]),
-                           "журнал → лаборатория", 2, "разбери свои ошибки"))
-            break                                            # одной хватит: остальные — в «разбери свои ошибки»
-    for r in L.lab.items(20):
-        if r["status"] == "ready":
-            out.append(tip("lab-ready:{}".format(r["id"]), "Улучшение №{} ждёт решения".format(r["id"]), r["title"][:80],
-                           "лаборатория", 2, "покажи улучшение {}".format(r["id"])))
-    return out
-
-
 def from_health(now):
     out = []
     from . import system_state as ss
@@ -105,11 +88,6 @@ def from_health(now):
 
 def from_money(now):
     out = []
-    from .finance import finance
-
-    for r in finance.due(1):
-        out.append(tip("pay:{}:{}".format(r["id"], r["next_date"]), "Скоро списание: {}".format(r["name"]),
-                       "{} {}, дата {}".format(r["amount"], r["currency"], r["next_date"]), "подписки", 2))
     from . import qwen_plan
 
     st = qwen_plan.state()
@@ -129,16 +107,10 @@ def from_waiting(now):
                    "paused": "прервано перезапуском"}[m["status"]]
             out.append(tip("mission:{}:{}".format(m["id"], m["status"]), "Задание «{}» стоит".format(m["title"][:60]),
                            "{}, сделано {} из {}".format(why, m["done_n"], len(m["steps"])), "задания", 1, "продолжи задание " + str(m["id"])))
-    from .social import social
-
-    for p in social.posts():
-        if p["due"] and p["status"] == "draft" and p["due"] - now < 86400:
-            out.append(tip("post:{}".format(p["id"]), "Пост №{} не одобрен".format(p["id"]), "выйти должен {}".format(
-                time.strftime("%d.%m %H:%M", time.localtime(p["due"]))), "соцсети", 1, "покажи пост {}".format(p["id"])))
     return out
 
 
-SOURCES = (from_health, from_goals, from_waiting, from_money, from_projects, from_lab)
+SOURCES = (from_health, from_goals, from_waiting, from_money, from_projects)
 
 
 def snoozed(now=None):

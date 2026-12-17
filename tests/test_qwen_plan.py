@@ -113,13 +113,6 @@ class Report(unittest.TestCase):
         self.assertIsNone(qwen_plan.parse_cli({"hasQuotaData": False}))
         self.assertIsNone(qwen_plan.warning({"percent": 0.5, "reset": None}))
 
-    def test_tool_without_cli(self):
-        from chloe.tools import run_tool
-        with mock.patch("shutil.which", return_value=None):
-            out, _, _ = run_tool("qwen_credits", {})
-        self.assertIn("только в консоли", out)
-        self.assertIn("С начала месяца", out)
-
     def test_startup_says_when_exhausted(self):
         from chloe.app import startup_notices
         with mock.patch.object(config, "QWEN_KEY", "sk-sp-x"), mock.patch("shutil.which", return_value=None):

@@ -89,16 +89,11 @@ class Tool(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    def test_graph_and_action_center(self):
+    def test_action_center(self):
         from chloe import actions
         from chloe.goals import goals
-        from chloe.graph import graph
 
-        g = goals.add("Тестовая цель для графа", project="chloe", deadline="2020-01-01", stages=[{"title": "Этап графа", "steps": ["шаг"]}])
-        nodes, _ = graph.build(fresh=True)
-        self.assertIn("bigoal:{}".format(g["id"]), nodes)
-        near = [x["node"]["id"] for x in graph.neighbors("bigoal:{}".format(g["id"]))]
-        self.assertIn("gstep:{}".format(g["stages"][0]["id"]), near)
+        g = goals.add("Тестовая цель", project="chloe", deadline="2020-01-01", stages=[{"title": "Этап", "steps": ["шаг"]}])
         self.assertTrue(any(w.get("kind") == "goal" and w["id"] == g["id"] for w in actions.waiting()))
         goals.delete(g["id"])
 

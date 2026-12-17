@@ -28,8 +28,8 @@ def scripted(*replies):
 
 class Roles(unittest.TestCase):
     def test_tools_exist_and_are_safe(self):
-        writes = {"run_command", "write_text_file", "delete_path", "move_path", "tg_send", "social", "permissions", "safe_mode",
-                  "delegate", "workflows_add", "power", "subscriptions"}
+        writes = {"run_command", "write_text_file", "delete_path", "move_path", "tg_send", "permissions", "safe_mode",
+                  "delegate", "workflows_add", "power"}
         for k, a in ag.AGENTS.items():
             self.assertTrue(a["tools"] <= set(HANDLERS), k)
             self.assertFalse(a["tools"] & writes, k)                 # агенты не пишут и не отправляют
