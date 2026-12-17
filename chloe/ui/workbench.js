@@ -646,7 +646,7 @@
     Object.keys(s).forEach(function (k) { all[k] = s[k]; }); return all; }
   function setClean(on) {
     if (on === null || on === undefined) return;
-    if (document.body.classList.contains("clean") !== on) { var b = document.getElementById("moreBtn"); if (b) b.click(); }
+    // полного вида больше нет — окно всегда простое
   }
   function closePanels() {
     document.querySelectorAll("#toggles button.on, #moreMenu button.on").forEach(function (b) {
@@ -935,7 +935,6 @@
   }
   function fillCmd(text) {
     if (!cmdEl) return;
-    if (getComputedStyle(cmdEl).display === "none") { var b = document.getElementById("moreBtn"); if (b) b.click(); }
     cmdEl.value = text; cmdEl.focus(); cmdEl.setSelectionRange(text.length, text.length);
   }
   dmenu.addEventListener("click", function (e) {
@@ -996,7 +995,6 @@
       ["filesBtn", "Изменения файлов", "отмена откатить что меняла"],
       ["accessBtn", "Доступ", "права разрешения vault приватные папки запрет"],
       ["statsBtn", "Статистика", "цифры нейроны"], ["wallBtn", "Обои", "заставка весь экран"], ["micBtn", "Микрофон", "слух выключить"], ["soundBtn", "Звук", "громкость звуки"],
-      ["moreBtn", document.body.classList.contains("clean") ? "Показать все функции" : "Скрыть лишнее", "чистый вид все функции"],
       ["coreLabel", "Ядро: состояние, модели, расходы", "здоровье модели мозг деньги расход самочувствие"]];
     PANELS.forEach(function (p) {
       var el = document.getElementById(p[0]);
