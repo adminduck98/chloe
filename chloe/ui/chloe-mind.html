@@ -2930,45 +2930,14 @@
     var back = document.getElementById("prBack");
     if (back) back.onclick = function () { projName = null; loadProjects(); };
   }
-  // большие цели: дерево «цель → этапы → шаги», галочка — шаг сделан
-  var goalsData = null, goalOpen = {};
-  function goalHtml(g) {
-    var open = goalOpen[g.id] !== false, h = "<div class='goal'><div class='gh' data-goal='" + g.id + "'><span class='t'>" + escapeHtml(g.title) +
-      "</span><span class='d'>" + g.progress + "%" + (g.deadline ? " · до " + escapeHtml(g.deadline) : "") + (g.status === "paused" ? " · пауза" : "") + "</span></div>" +
-      "<div class='bar'><i style='width:" + g.progress + "%'></i></div>";
-    if (g.next) h += "<div class='nx'>дальше: " + escapeHtml(g.next.step) + "</div>";
-    if (open) g.stages.forEach(function (st) {
-      var stDone = st.done_n === st.total_n;
-      h += "<div class='gs" + (stDone ? " done" : "") + "'>" + (st.steps.length ? "<span class='m'>" + st.done_n + "/" + st.total_n + "</span>" :
-           "<input type='checkbox' data-step='" + st.id + "'" + (stDone ? " checked" : "") + ">") + escapeHtml(st.title) + "</div>";
-      st.steps.forEach(function (x) {
-        h += "<label class='gx" + (x.status === "done" ? " done" : "") + "'><input type='checkbox' data-step='" + x.id + "'" + (x.status === "done" ? " checked" : "") + ">" + escapeHtml(x.title) + "</label>";
-      });
-    });
-    return h + "</div>";
-  }
-  function wireGoals() {
-    projPanel.querySelectorAll("[data-goal]").forEach(function (el) {
-      el.onclick = function () { var id = +el.getAttribute("data-goal"); goalOpen[id] = goalOpen[id] === false; loadProjects(); };
-    });
-    projPanel.querySelectorAll("input[data-step]").forEach(function (cb) {
-      cb.onchange = function () { pApi().goal_step_set(+cb.getAttribute("data-step"), cb.checked ? "done" : "todo").then(loadProjects); };
-    });
-  }
   window.chloeOpenProject = function (name) { projName = name; loadProjects(); };   // из мини-окна «Проекты»
   function loadProjects() {
     var api = pApi(); if (!api) return;
     if (projName) { api.project_get(projName).then(renderProject); return; }
-    if (api.goals_list) api.goals_list().then(function (g) { var was = JSON.stringify(goalsData); goalsData = g; if (was !== JSON.stringify(g) && projOpen && !projName) loadProjects(); }).catch(function () {});
     api.projects_list().then(function (list) {
       if (!projOpen) return;
       var h = [pHead("Проекты", false), "<div style='color:#8A8A8A'>Задачи, решения и цели. Голосом: «Хлоя, продолжим проект…» — " +
                "она соберёт картину (с git и документами) и предложит следующий шаг.</div>"];
-      if (goalsData && goalsData.length) {
-        h.push("<h4>Большие цели</h4>");
-        goalsData.forEach(function (g) { h.push(goalHtml(g)); });
-        h.push("<h4>Проекты</h4>");
-      }
       list.forEach(function (p) {
         h.push("<div class='prow' data-p='" + escapeHtml(p.name) + "'><span class='t'>" + escapeHtml(p.name) + "</span><span class='d'>" +
                (p.doing ? p.doing + " в работе · " : "") + p.todo + " сделать · " + p.done + " готово</span></div>");
@@ -2978,7 +2947,6 @@
              "<button class='small' id='prCreate'>создать</button>");
       projPanel.innerHTML = h.join("");
       pWire();
-      wireGoals();
       projPanel.querySelectorAll(".prow").forEach(function (r) {
         r.onclick = function () { projName = r.getAttribute("data-p"); loadProjects(); };
       });
@@ -3073,16 +3041,6 @@
     h.push("<h4>Сейчас</h4>");
     h.push(o.now.length ? o.now.map(function (x) { return "<div class='arow'><span class='k'>" + acTime(x.since) + "</span><span class='t'>" + escapeHtml(x.what) + "</span><span></span></div>"; }).join("")
                         : "<div style='color:#8A8A8A'>ничего не выполняю</div>");
-    var pr = o.proactive || { tips: [], modes: {} };
-    h.push("<h4>Подсказки</h4><div class='modes'>" + Object.keys(pr.modes || {}).map(function (k) {
-      return "<span data-mode='" + k + "' class='" + (pr.mode === k ? "on" : "") + "'>" + escapeHtml(pr.modes[k]) + "</span>"; }).join("") + "</div>");
-    if (pr.mode === "silent") h.push("<div style='color:#8A8A8A'>сама ничего не предлагаю</div>");
-    else if (!pr.tips.length) h.push("<div style='color:#8A8A8A'>предложить нечего — всё в порядке</div>");
-    else pr.tips.forEach(function (t) {
-      h.push("<div class='arow'><span class='k'>" + (t.priority === 1 ? "важно" : "") + "</span><span class='t'>" + escapeHtml(t.text) + "</span>" +
-             "<button data-tip='" + escapeHtml(t.key) + "'>не надо</button><span class='w'>" + escapeHtml(t.why) + " · " + escapeHtml(t.source) +
-             (t.say ? " · скажите «" + escapeHtml(t.say) + "»" : "") + "</span></div>");
-    });
     h.push("<h4>Ждёт решения</h4>");
     if (!o.waiting.length) h.push("<div style='color:#8A8A8A'>ничего</div>");
     o.waiting.forEach(function (x) {
@@ -3094,13 +3052,6 @@
       h.push("<h4>Скоро</h4>");
       o.upcoming.slice(0, 6).forEach(function (x) { h.push("<div class='arow'><span class='k'>" + acTime(x.at) + "</span><span class='t'>" + escapeHtml(x.what) + "</span><span></span></div>"); });
     }
-    h.push("<h4>Автоматизации</h4>");
-    if (!(o.workflows || []).length) h.push("<div style='color:#8A8A8A'>пока нет — скажите, например: «каждый понедельник в 9 утра расскажи, что по проекту»</div>");
-    (o.workflows || []).forEach(function (w) {
-      h.push("<div class='arow'><span class='k'>" + (w.enabled ? acTime(w.next) : "пауза") + "</span><span class='t'>" + escapeHtml(w.name) + "</span>" +
-             "<button data-wf='" + w.id + "' data-wf-on='" + (w.enabled ? 1 : 0) + "'>" + (w.enabled ? "пауза" : "запустить") + "</button>" +
-             "<span class='w'>" + escapeHtml(w.when) + " · " + escapeHtml(w.instruction) + " · запусков " + w.runs + "</span></div>");
-    });
     h.push("<div class='tabs'><span data-tab='today' class='" + (acTab === "today" ? "on" : "") + "'>Сегодня</span><span data-tab='errors' class='" +
            (acTab === "errors" ? "on" : "") + "'>Ошибки</span><span data-tab='undo' class='" + (acTab === "undo" ? "on" : "") + "'>Отменить</span></div>");
     if (acTab === "undo") {
@@ -3123,15 +3074,6 @@
     };
     actionsPanel.querySelectorAll("[data-tab]").forEach(function (t) { t.onclick = function () { acTab = t.getAttribute("data-tab"); renderActions(); }; });
     actionsPanel.querySelectorAll("[data-ans]").forEach(function (b) { b.onclick = function () { acApi().answer_pending(b.getAttribute("data-ans") === "1").then(function () { setTimeout(loadActions, 600); }); }; });
-    actionsPanel.querySelectorAll("[data-mode]").forEach(function (b) {
-      b.onclick = function () { window.pywebview.api.proactive_set_mode(b.getAttribute("data-mode")).then(loadActions); };
-    });
-    actionsPanel.querySelectorAll("[data-tip]").forEach(function (b) {
-      b.onclick = function () { window.pywebview.api.proactive_dismiss(b.getAttribute("data-tip")).then(loadActions); };
-    });
-    actionsPanel.querySelectorAll("[data-wf]").forEach(function (b) {
-      b.onclick = function () { window.pywebview.api.workflow_enable(+b.getAttribute("data-wf"), b.getAttribute("data-wf-on") !== "1").then(loadActions); };
-    });
     actionsPanel.querySelectorAll("[data-undo]").forEach(function (b) {
       b.onclick = function () { window.pywebview.api.change_undo(+b.getAttribute("data-undo")).then(function (r) { b.textContent = r && r.ok ? "отменено" : "не вышло"; setTimeout(loadActions, 900); }); };
     });

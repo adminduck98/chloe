@@ -74,15 +74,6 @@ class EndToEnd(unittest.TestCase):
         config.MODEL_FAST, config.MODEL_STRONG = "fast-model", "strong-model"
         interrupt.clear()
 
-    def test_strong_redoes_the_step_fast_started(self):
-        fake, msgs = FakeClaude(), []
-        self.assertEqual(think(fake, msgs, "посмотри, что открыто"), "Готово")
-        self.assertEqual(fake.models, ["fast-model", "strong-model", "strong-model"])
-        used = [b.id for m in msgs if m["role"] == "assistant" for b in m["content"] if getattr(b, "type", "") == "tool_use"]
-        self.assertEqual(used, ["strong1"])   # скриншот быстрого мозга не выполнялся и в историю не попал
-        self.assertTrue(any(e["kind"] == "brain" for e in journal.list()))   # переключение видно в журнале
-
-
 class Scripted:
     """Отвечает по сценарию: список ответов по очереди; запоминает, какой моделью и с какими сообщениями спрашивали."""
     def __init__(self, *answers):
@@ -104,42 +95,6 @@ class AnswerWithoutAction(unittest.TestCase):
         config.MODEL_FAST, config.MODEL_STRONG = "fast-model", "strong-model"
         interrupt.clear()
 
-    def test_fast_lie_is_redone_by_strong(self):
-        fake = Scripted(("text", "Закрываю браузер."), ("tool", "system_info"), ("text", "Готово, закрыла."))
-        msgs = []
-        self.assertEqual(think(fake, msgs, "закрой браузер"), "Готово, закрыла.")
-        self.assertEqual(fake.models, ["fast-model", "strong-model", "strong-model"])
-        said = [b.text for m in msgs if m["role"] == "assistant" for b in m["content"] if getattr(b, "type", "") == "text"]
-        self.assertNotIn("Закрываю браузер.", said)   # ложный ответ не озвучен и в историю не попал
-
-    def test_strong_gets_one_reminder(self):
-        config.MODEL_FAST = config.MODEL_STRONG = "only-model"
-        fake = Scripted(("text", "Открыла папку."), ("tool", "system_info"), ("text", "Открыла."))
-        self.assertEqual(think(fake, [], "открой папку загрузки"), "Открыла.")
-        self.assertIn("не вызвала ни одного инструмента", fake.seen[1]["content"][0]["text"])
-
-    def test_honest_no_after_reminder_is_accepted(self):
-        config.MODEL_FAST = config.MODEL_STRONG = "only-model"
-        fake = Scripted(("text", "Включила подсветку."), ("text", "Пока не умею менять подсветку клавиатуры."))
-        self.assertEqual(think(fake, [], "включи подсветку клавиатуры"), "Пока не умею менять подсветку клавиатуры.")
-        self.assertEqual(len(fake.models), 2)   # напоминание одно — без бесконечного цикла
-
-    def test_chat_stays_fast(self):
-        fake = Scripted(("text", "Колобок ушёл от бабушки."))
-        self.assertEqual(think(fake, [], "расскажи сказку"), "Колобок ушёл от бабушки.")
-        self.assertEqual(fake.models, ["fast-model"])
-
-    def test_after_a_tool_the_answer_is_trusted(self):
-        fake = Scripted(("tool", "system_info"), ("text", "Готово."))
-        self.assertEqual(think(fake, [], "открой сайт"), "Готово.")
-        self.assertEqual(fake.models, ["fast-model", "fast-model"])
-
-    def test_checked_without_checking_is_redone(self):
-        """Живой случай 10.11.2026: «Проверь проект» — быстрая модель ответила «Проверила проект…» с выдуманными цифрами, не вызвав инструмент."""
-        fake = Scripted(("text", "Проверила проект, босс. Открыто 6 задач."), ("tool", "system_info"), ("text", "Проверила: открыто 5 задач."))
-        self.assertEqual(think(fake, [], "проверь проект Хлоя"), "Проверила: открыто 5 задач.")
-        self.assertEqual(fake.models, ["fast-model", "strong-model", "strong-model"])
-
     def test_claims_vocabulary(self):
         from chloe.thinking.router import ACTIONS, CLAIMS
 
@@ -151,12 +106,6 @@ class AnswerWithoutAction(unittest.TestCase):
             self.assertTrue(ACTIONS.search(text), text)
         for text in ("расскажи сказку", "как дела", "который час"):
             self.assertFalse(ACTIONS.search(text), text)
-
-    def test_power_lie_is_redone(self):
-        fake = Scripted(("text", "Выключаю компьютер."), ("tool", "system_info"), ("text", "Выключаю."))
-        think(fake, [], "выключи компьютер")
-        self.assertEqual(fake.models, ["fast-model", "strong-model", "strong-model"])
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -128,51 +128,6 @@ class VisionTest(unittest.TestCase):
         self.assertIn("WhatsApp", settings.get("vision_private"))
         self.assertIn("включено", tool_vision({"action": "on"}))
 
-    def test_frame_goes_into_claude_request(self):
-        from chloe.thinking import claude as claude_mod
-
-        f, v = make()
-        v.tick()
-        old = claude_mod.vision
-        claude_mod.vision = v
-        try:
-            sent = {}
-
-            class Msg:
-                stop_reason = "end_turn"
-                content = [type("B", (), {"type": "text", "text": "Это ошибка импорта."})()]
-                usage = None
-
-            class Client:
-                class messages:
-                    @staticmethod
-                    def create(**kw):
-                        sent.update(kw)
-                        return Msg()
-
-            class Route:
-                model = "claude-haiku"
-                def redo_for(self, names): return False
-                def check_answer(self, text): return None
-                def after_step(self, *a, **k): return None
-
-            messages = []
-            try:
-                claude_mod.think_claude(Client(), messages, "что это за ошибка?", Route())
-            except Exception:
-                pass   # нам важно только, что ушло в модель
-            first = sent["messages"][0]["content"] if sent else messages[0]["content"]
-            self.assertEqual(first[0]["type"], "image")
-            self.assertEqual(base64.standard_b64decode(first[0]["source"]["data"])[:2], b"\xff\xd8")
-            # следующая просьба — старый кадр из истории убирается, слова остаются
-            messages.append({"role": "assistant", "content": [{"type": "text", "text": "ok"}]})
-            messages.append({"role": "user", "content": [{"type": "text", "text": "ещё"}]})
-            claude_mod.strip_old_images(messages)
-            self.assertNotIn("image", [b.get("type") for b in messages[0]["content"]])
-            self.assertTrue(any("что это за ошибка" in b.get("text", "") for b in messages[0]["content"]))
-        finally:
-            claude_mod.vision = old
-
     def test_openai_history_keeps_words(self):
         from chloe.thinking.openai_chat import forget_old_openai
 

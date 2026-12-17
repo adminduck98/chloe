@@ -9,11 +9,10 @@ import subprocess
 import wave
 
 from ..changes import changes
-from .. import config, qwen_audio
+from .. import config
 from .paths import P, _unique, short
 
 RATE = 16000
-QWEN_PIECE = 270          # секунд в куске для Qwen (предел — 300)
 GOOGLE_PIECE = 50         # секунд в куске для Google (предел ~60)
 NATIVE = {".wav", ".mp3", ".flac", ".ogg"}
 FFMPEG_EXT = {".m4a", ".aac", ".opus", ".oga", ".webm", ".wma", ".mp4", ".mkv", ".mov", ".avi", ".amr", ".3gp"}
@@ -69,18 +68,6 @@ def recognize_google(pcm):
 
 def transcribe(pcm):
     """(текст, кем распознано)."""
-    lang = config.LANG.split("-")[0]
-    if qwen_audio.available():
-        try:
-            parts = []
-            for p in pieces(pcm, QWEN_PIECE):
-                try:
-                    parts.append(qwen_audio.asr(wav_bytes(p), lang, timeout=120))
-                except qwen_audio.NoSpeech:
-                    parts.append("")
-            return " ".join(t for t in parts if t).strip(), "Qwen"
-        except Exception as e:
-            print("[расшифровка Qwen: " + str(e)[:80] + " — через Google]")
     return " ".join(t for t in (recognize_google(p) for p in pieces(pcm, GOOGLE_PIECE)) if t).strip(), "Google"
 
 

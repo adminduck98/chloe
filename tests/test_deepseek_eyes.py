@@ -59,16 +59,5 @@ class HaikuEyes(unittest.TestCase):
             self.assertEqual(router.Route("поставь будильник на 7").model, "deepseek-flash")
 
 
-class Skip(unittest.TestCase):
-    def test_qwen_not_a_brain_backup(self):
-        with mock.patch.object(oc, "BRAIN_SKIP", {"qwen"}), mock.patch.object(config, "PROVIDER", "deepseek"), \
-                mock.patch.object(config, "MODEL_FAST", "deepseek-flash"), mock.patch.object(config, "MODEL_STRONG", "deepseek-v4-pro"), \
-                mock.patch.object(config, "MODEL_EYES", None), mock.patch.object(config, "has_key", return_value=True):
-            chain = oc.backups("deepseek-flash")
-        self.assertFalse([m for m in chain if m.startswith("qwen")])
-        self.assertIn("claude-haiku-5-5", chain)
-        self.assertNotIn("claude-sonnet-5-5", chain)                       # дороже выбранных — не зовётся
-
-
 if __name__ == "__main__":
     unittest.main()

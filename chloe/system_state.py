@@ -3,7 +3,7 @@
 Быстрая проверка (без сети, доли секунды) — для панели «Ядро» и вопроса «как ты?»: ключи и модели, голос и слух,
 подключённые сервисы, автозапуск, место на диске, копии, ошибки за сутки, права.
 Глубокая («проверь себя», кнопка «Проверить глубже») — настоящие крошечные запросы: каждый мозг отвечает одним словом,
-голос Светланы, календарь, Telegram, телефон, остаток пакета Qwen. Значения ключей нигде не показываются.
+голос Светланы, календарь, Telegram. Значения ключей нигде не показываются.
 
 Каждая проверка: {"area", "name", "level", "detail"}; level — ok / warn / fail / off (выключено намеренно).
 """
@@ -56,27 +56,20 @@ def safe():
 
 
 def brains():
-    keys = {"Qwen": config.QWEN_KEY, "DeepSeek": config.DEEPSEEK_KEY, "Claude": config.ANTHROPIC_KEY, "Gemini": config.GEMINI_KEY}
+    keys = {"Gemini": config.GEMINI_KEY, "DeepSeek": config.DEEPSEEK_KEY}
     out = [item("Мозг", "Основной", "ok" if config.has_key() else "fail",
                 "{} · быстрый {} · сильный {}".format(config.PROVIDER, config.MODEL_FAST, config.MODEL_STRONG)
                 if config.has_key() else "нет ключа — Chloe не может думать")]
     have = [n for n, k in keys.items() if k]
     out.append(item("Мозг", "Ключи", "ok" if len(have) > 1 else "warn",
                     "есть: {}{}".format(", ".join(have) or "нет", "" if len(have) > 1 else " — запасного мозга нет")))
-    try:
-        from . import qwen_plan
-
-        if config.QWEN_KEY and qwen_plan.exhausted():
-            out.append(item("Мозг", "Пакет Qwen", "fail", "кредиты закончились — отвечаю через запасную модель"))
-    except Exception:
-        pass
     return out
 
 
 def voice_ears():
     out = []
     piper = config.VOICES_DIR / (config.PIPER_VOICE + ".onnx")
-    detail = {"edge": "Светлана (Microsoft, онлайн)", "piper": "Ирина (Piper, офлайн)", "qwen": "голос Qwen",
+    detail = {"edge": "Светлана (Microsoft, онлайн)", "piper": "Ирина (Piper, офлайн)",
               "svetlana": "только Светлана"}.get(config.TTS, config.TTS)
     out.append(item("Голос", "Голос", "ok", detail + (", запасной — Ирина офлайн" if piper.exists() else "")))
     if config.TTS == "piper" and not piper.exists():
@@ -85,14 +78,7 @@ def voice_ears():
     if config.WAKE_OFFLINE:
         out.append(item("Слух", "Слово «Хлоя»", "ok" if ears.exists() else "warn",
                         "офлайн (Vosk)" if ears.exists() else "модель Vosk не скачана — слушаю через Google: python run.py --install-ears"))
-    if config.ASR == "gigaam":
-        from . import gigaam
-
-        out.append(item("Слух", "Распознавание", "ok" if gigaam.available() else "warn",
-                        "GigaAM на компьютере" if gigaam.available() else
-                        "модель GigaAM не скачана — слушаю через Google: python run.py --install-gigaam"))
-    else:
-        out.append(item("Слух", "Распознавание", "ok", {"google": "Google", "qwen": "Qwen"}.get(config.ASR, config.ASR)))
+    out.append(item("Слух", "Распознавание", "ok", "Google"))
     return out
 
 
@@ -107,8 +93,6 @@ def services():
     from .telegram import telegram
 
     out.append(item("Сервисы", "Telegram", "ok" if telegram.ready() else "off", "вход выполнен" if telegram.ready() else "не подключён"))
-    out.append(item("Сервисы", "Bailian CLI", "ok" if shutil.which("bl") else "off",
-                    "точный остаток Qwen" if shutil.which("bl") else "нет — остаток Qwen только в консоли"))
     return out
 
 
@@ -229,29 +213,20 @@ def quick():
 def ping_brains():
     out = []
     jobs = []
-    if config.QWEN_KEY:
-        from .thinking.openai_chat import qwen_base_url
-
-        jobs.append(("Qwen", "openai", qwen_base_url(), config.QWEN_KEY, "qwen3.8-flash" if config.PROVIDER != "qwen" else config.MODEL_FAST))
     if config.DEEPSEEK_KEY:
         jobs.append(("DeepSeek", "openai", "https://api.deepseek.com", config.DEEPSEEK_KEY, "deepseek-chat"))
-    if config.ANTHROPIC_KEY:
-        jobs.append(("Claude", "anthropic", None, None, config.MIXED_STRONG or "claude-haiku-5-5"))
+    if config.GEMINI_KEY:
+        jobs.append(("Gemini", "openai", "https://generativelanguage.googleapis.com/v1beta/openai/", config.GEMINI_KEY,
+                     config.MODEL_FAST if config.PROVIDER == "gemini" else "gemini-3.5-flash-lite"))
 
     def one(job):
         name, kind, base, key, model = job
         t = time.time()
         try:
-            if kind == "openai":
-                from openai import OpenAI
+            from openai import OpenAI
 
-                OpenAI(base_url=base, api_key=key, timeout=20, max_retries=0).chat.completions.create(
-                    model=model, max_tokens=3, messages=[{"role": "user", "content": "ок"}])
-            else:
-                import anthropic
-
-                anthropic.Anthropic(timeout=20, max_retries=0).messages.create(
-                    model=model, max_tokens=3, messages=[{"role": "user", "content": "ок"}])
+            OpenAI(base_url=base, api_key=key, timeout=20, max_retries=0).chat.completions.create(
+                model=model, max_tokens=3, messages=[{"role": "user", "content": "ок"}])
             dt = time.time() - t
             return item("Мозг", name, "ok" if dt < 8 else "warn", "{} ответил за {:.1f} с".format(model, dt))
         except Exception as e:
@@ -310,19 +285,6 @@ def ping_telegram():
 
 
 
-def ping_credits():
-    from . import qwen_plan
-
-    if not config.QWEN_KEY:
-        return []
-    info = qwen_plan.from_cli(timeout=10)
-    if not info:
-        return item("Мозг", "Пакет Qwen", "off", "точный остаток — только в консоли Alibaba")
-    p = info["percent"]
-    return item("Мозг", "Пакет Qwen", "ok" if p < 0.8 else "warn" if p < 0.95 else "fail",
-                "потрачено {:.1f} %{}".format(p * 100, qwen_plan._reset_text(info.get("reset"))))
-
-
 def ping_internet():
     import requests
 
@@ -332,7 +294,7 @@ def ping_internet():
 
 
 DEEP = (("Мозг", "Мозг", ping_brains), ("Голос", "Светлана", ping_voice), ("Сервисы", "Google Calendar", ping_calendar),
-        ("Сервисы", "Telegram", ping_telegram), ("Мозг", "Пакет Qwen", ping_credits),
+        ("Сервисы", "Telegram", ping_telegram),
         ("Система", "Интернет", ping_internet))
 
 

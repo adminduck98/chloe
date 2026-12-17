@@ -174,12 +174,10 @@ class Tool(unittest.TestCase):
         self.assertEqual(rec.call_args[0][2], "ru-RU-DmitryNeural")
         self.assertIn("Озвучка готова", say.call_args[0][0])
 
-    def test_long_or_qwen_asks(self):
+    def test_long_asks(self):
         with mock.patch.object(media, "confirm", return_value=False) as c:
             self.assertEqual(media.tool_narrate({"text": "Слово. " * 6000}), "Не озвучиваю.")
-            self.assertEqual(media.tool_narrate({"text": "Коротко.", "voice": "qwen"}), "Не озвучиваю.")
-        self.assertEqual(c.call_count, 2)
-        self.assertIn("кредиты", c.call_args[0][0])
+        self.assertEqual(c.call_count, 1)
 
     def test_vault_path_blocked(self):
         with mock.patch.object(permissions, "in_vault", side_effect=lambda p: "secret" in p):

@@ -21,7 +21,7 @@ class Quick(unittest.TestCase):
         self.assertTrue(all(x["level"] in ss.LEVELS for x in items))
 
     def test_no_key_values_in_output(self):
-        with mock.patch.object(ss.config, "QWEN_KEY", "sk-sp-SECRETVALUE123"), mock.patch.object(ss.config, "PROVIDER", "qwen"):
+        with mock.patch.object(ss.config, "DEEPSEEK_KEY", "sk-SECRETVALUE123"), mock.patch.object(ss.config, "PROVIDER", "deepseek"):
             text = ss.report(ss.quick())
         self.assertNotIn("SECRETVALUE", text)
 
@@ -74,8 +74,7 @@ class Deep(unittest.TestCase):
     def test_brain_ping_reports_reason(self):
         err = Exception("x")
         err.status_code = 402
-        with mock.patch.object(ss.config, "QWEN_KEY", None), mock.patch.object(ss.config, "DEEPSEEK_KEY", "k"), \
-                mock.patch.object(ss.config, "ANTHROPIC_KEY", None), \
+        with mock.patch.object(ss.config, "GEMINI_KEY", None), mock.patch.object(ss.config, "DEEPSEEK_KEY", "k"), \
                 mock.patch("openai.OpenAI", side_effect=err):
             out = ss.ping_brains()
         self.assertEqual(out[0]["level"], "fail")

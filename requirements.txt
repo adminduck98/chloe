@@ -1,4 +1,3 @@
-anthropic
 pywebview
 SpeechRecognition
 PyAudio
@@ -10,14 +9,13 @@ pyperclip
 Pillow
 PyYAML  # шапки навыков (SKILL.md); без него работает и встроенный разбор
 requests
-brotli>=1.2  # системный brotli 1.1 ломает ответы Claude (httpx2: process() takes no keyword arguments)
+brotli>=1.2  # системный brotli 1.1 ломает ответы API (httpx2: process() takes no keyword arguments)
 ddgs
 Send2Trash
 google-genai
-openai  # Qwen (QwenCloud) и DeepSeek — OpenAI-совместимые API
+openai  # DeepSeek — OpenAI-совместимый API
 piper-tts
 vosk
-sherpa-onnx
 telethon
 # для навыков Anthropic (pdf, docx, xlsx, pptx)
 pypdf

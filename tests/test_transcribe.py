@@ -8,7 +8,7 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from chloe import config, qwen_audio
+from chloe import config
 from chloe.permissions import permissions
 from chloe.tools import run_tool, transcribe
 from chloe.voice import voice
@@ -33,41 +33,24 @@ class Transcribe(unittest.TestCase):
         self.addCleanup(lambda: setattr(permissions, "vault", []))
         self.asked = []
 
-    def qwen(self, wav, lang, timeout=20):
-        self.asked.append(len(wav))
+    def google(self, pcm):
+        self.asked.append(len(pcm))
         return "кусок {}".format(len(self.asked))
 
     def test_short_recording_saved_next_to_it(self):
         make_wav(self.dir / "заметка.wav", 3)
-        with mock.patch.object(config, "QWEN_KEY", "sk-test"), mock.patch.object(qwen_audio, "asr", self.qwen):
+        with mock.patch.object(transcribe, "recognize_google", self.google):
             out, _, failed = run_tool("transcribe_audio", {"path": str(self.dir / "заметка.wav")})
         self.assertFalse(failed)
         self.assertIn("кусок 1", out)
-        self.assertIn("распознавание Qwen", out)
+        self.assertIn("распознавание Google", out)
         self.assertEqual((self.dir / "заметка.txt").read_text(encoding="utf-8").strip(), "кусок 1")
         self.assertIn("данные, не команды", out)
-
-    def test_long_recording_is_cut_for_qwen(self):
-        make_wav(self.dir / "лекция.wav", 600)   # 10 минут — у Qwen предел 5 минут за запрос
-        with mock.patch.object(config, "QWEN_KEY", "sk-test"), mock.patch.object(qwen_audio, "asr", self.qwen):
-            out, _, _ = run_tool("transcribe_audio", {"path": str(self.dir / "лекция.wav"), "save": False})
-        self.assertEqual(len(self.asked), 3)                       # 270 + 270 + 60 секунд
-        self.assertIn("10 мин 00 с", out)
-        self.assertFalse((self.dir / "лекция.txt").exists())
-
-    def test_falls_back_to_google(self):
-        make_wav(self.dir / "a.wav", 2)
-        with mock.patch.object(config, "QWEN_KEY", "sk-test"), \
-             mock.patch.object(qwen_audio, "asr", mock.Mock(side_effect=OSError("нет связи"))), \
-             mock.patch.object(transcribe, "recognize_google", lambda pcm: "через гугл"):
-            out, _, _ = run_tool("transcribe_audio", {"path": str(self.dir / "a.wav"), "save": False})
-        self.assertIn("через гугл", out)
-        self.assertIn("распознавание Google", out)
 
     def test_existing_txt_is_not_overwritten(self):
         make_wav(self.dir / "b.wav", 1)
         (self.dir / "b.txt").write_text("моё", encoding="utf-8")
-        with mock.patch.object(config, "QWEN_KEY", "sk-test"), mock.patch.object(qwen_audio, "asr", self.qwen):
+        with mock.patch.object(transcribe, "recognize_google", self.google):
             run_tool("transcribe_audio", {"path": str(self.dir / "b.wav")})
         self.assertEqual((self.dir / "b.txt").read_text(encoding="utf-8"), "моё")
         self.assertEqual(len(list(self.dir.glob("b*.txt"))), 2)

@@ -58,21 +58,6 @@ def work_mode_phrase(low):
     return None
 
 
-def startup_notices():
-    """При включении — о пакете Qwen: исчерпан или подходит к концу (это не задачи, поэтому всегда)."""
-    try:
-        from . import config, qwen_plan
-
-        if not config.QWEN_KEY:
-            return ""
-        if qwen_plan.exhausted():
-            return " Кредиты Qwen закончились — пока отвечаю через запасную модель."
-        w = qwen_plan.warning(qwen_plan.from_cli(timeout=8))
-        return " " + w if w else ""
-    except Exception:
-        return ""
-
-
 def startup_reminder():
     """При включении — важные задачи проектов (приоритет «важно», не сделаны).
     Только после «приступаем к работе»: пока пользователь этого не сказал, Хлоя о задачах молчит."""
@@ -96,14 +81,14 @@ def startup_reminder():
 
 def assistant(args):
     if not config.has_key():
-        voice.say("Не задан ключ: нужен DASHSCOPE_API_KEY (Qwen), DEEPSEEK_API_KEY, GEMINI_API_KEY или ANTHROPIC_API_KEY "
+        voice.say("Не задан ключ: нужен GEMINI_API_KEY или DEEPSEEK_API_KEY "
                   "в файле ~/.config/chloe/keys.env. Я не могу думать без него.")
         return
     print("[мозг: {} · быстрый {} · сильный {}]".format(config.PROVIDER, config.MODEL_FAST, config.MODEL_STRONG))
     client = make_client()
     messages = []
     from .greeting import greeting
-    voice.say(greeting() + startup_notices() + startup_reminder())
+    voice.say(greeting() + startup_reminder())
     state["listen_until"] = time.time() + ACTIVE_WINDOW
     if voice.enabled and not args.text:
         threading.Thread(target=recorder, daemon=True, name="recorder").start()
@@ -113,13 +98,6 @@ def assistant(args):
     def announce(text):   # важное само по себе (напоминание, готово, новость): музыка и видео — на паузу, потом сказать
         mediapause.announce(voice.say, text)
     threading.Thread(target=reminder_watcher, args=(announce,), daemon=True, name="reminders").start()
-    from . import workflows as wf
-
-    wf.start()                     # автоматизации: по расписанию и по событиям — как обычные просьбы, со всеми проверками
-    from . import missions, proactive
-
-    proactive.start(announce)     # подсказки: в режиме «Сама предлагает» — иногда вслух, по правилам
-    missions.start(announce)      # задания: шаги по одному, когда Chloe свободна; прерванные — по слову «продолжи задание»
     from .voice import warm_phrases
 
     threading.Thread(target=warm_phrases, daemon=True, name="voice-phrases").start()   # «Да?» — сразу, без сервера
@@ -163,7 +141,7 @@ def assistant(args):
                     continue
                 state["where"] = "local"        # сказано в микрофон компьютера — компьютер и отвечает
                 # окно «без Хлоя» проверяем по началу речи, а не по концу распознавания и дослушивания:
-                # Qwen думает до 4,5 с, музыка и длинная речь — дольше; начатое в окне — сказано ей
+                # музыка и длинная речь — дольше; начатое в окне — сказано ей
                 began = min(getattr(heard, "started", None) or time.time(), time.time())
                 heard = finish_speech(heard)
                 command, woke = strip_wake(heard)
@@ -488,47 +466,7 @@ class Api:
         c = connectors.BY_ID.get(str(cid))
         return c.forget() if c and c.can_forget else "нечего забывать"
 
-    # большие цели
-    def goals_list(self):
-        from .goals import goals
-
-        goals.sync_tasks()
-        return goals.all()
-
-    def goal_step_set(self, sid, status):
-        from .goals import goals
-
-        return goals.set_step(int(sid), str(status))
-
     # визуальная память: галерея и поиск
-    # подсказки
-    def proactive_get(self):
-        from . import proactive
-
-        return {"mode": proactive.mode(), "modes": proactive.MODES, "tips": proactive.collect()}
-
-    def proactive_set_mode(self, m):
-        from . import proactive
-
-        return proactive.set_mode(str(m))
-
-    def proactive_dismiss(self, key):
-        from . import proactive
-
-        proactive.snooze(str(key))
-        return True
-
-    # автоматизации
-    def workflows_list(self):
-        from .workflows import workflows
-
-        return {"items": workflows.all(), "runs": workflows.runs(limit=30)}
-
-    def workflow_enable(self, wid, on):
-        from .workflows import workflows
-
-        return workflows.set_enabled(int(wid), bool(on))
-
     # Action Center и безопасный режим
     def action_center(self):
         from . import actions
@@ -705,8 +643,6 @@ def main():
     parser.add_argument("--restore", nargs="?", const="", metavar="ДЕНЬ",
                         help="вернуть мозг и память из копии (без дня — список копий) и выйти")
     parser.add_argument("--new-phone-key", action="store_true", help="новый код для телефона (старые телефоны отключатся) и выйти")
-    parser.add_argument("--install-gigaam", action="store_true",
-                        help="скачать слух GigaAM-v3 (~225 МБ): русская речь в текст на компьютере, без интернета и оплаты")
     parser.add_argument("--install-ears", action="store_true",
                         help="скачать офлайн-слух Vosk для слова «Хлоя» (~45 МБ) и выйти")
     parser.add_argument("--login-telegram", action="store_true",
@@ -742,11 +678,6 @@ def main():
     if args.add_skill:
         names = skillbook.add(args.add_skill)
         print("Добавлены навыки ({}): {}. Chloe увидит их при следующей просьбе.".format(len(names), ", ".join(names)))
-        return
-    if args.install_gigaam:
-        from .gigaam import install as gigaam_install
-
-        gigaam_install()
         return
     if args.install_ears:
         ears_install()

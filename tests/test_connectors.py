@@ -37,8 +37,8 @@ class Registry(unittest.TestCase):
         self.assertIsNone(cn.blocks("tg_send"))
 
     def test_core_and_planned_cannot_be_switched(self):
-        self.assertFalse(cn.set_on("qwen", False))
-        self.assertIn("основа", conn.tool_connectors({"action": "off", "name": "мозг claude"}))
+        self.assertFalse(cn.set_on("gemini", False))
+        self.assertIn("основа", conn.tool_connectors({"action": "off", "name": "мозг deepseek"}))
 
     def test_broken_status_does_not_break_list(self):
         bad = cn.Connector("x", "Сломанное", "тест", status=lambda: 1 / 0)

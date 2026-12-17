@@ -1,51 +1,21 @@
-"""Мышление через Qwen (QwenCloud) и DeepSeek (язык OpenAI Chat Completions), а с ключом Claude — и через Claude.
-
-Те же инструменты, тот же мозг и те же два уровня (быстрый/сильный), что у Claude и Gemini.
-Основной — тот, кого выбрал config.PROVIDER; второй (если есть его ключ) — запасной:
-занятая, перегруженная или недоступная модель пропускается, шаг делает следующая.
-
-Модель «X+thinking» — та же X, но с раздумьями (для сильного мозга Qwen).
-Скриншоты видят Qwen и Claude; DeepSeek в API картинок не принимает — ему достаётся только текст.
-С ключом Claude сильный мозг — Claude Sonnet (см. config.MIXED_STRONG), запросы к нему — claude_bridge.py.
-"""
+"""Мышление через DeepSeek (язык OpenAI Chat Completions): те же инструменты, тот же мозг и те же два уровня
+(быстрый/сильный), что у Gemini. Занятая или недоступная модель пропускается, шаг делает следующая.
+DeepSeek Flash скриншоты видит, V4 Pro — нет: ему достаётся только текст."""
 import base64
 import os
 import time
 
-from .. import config, qwen_plan, usage
+from .. import config, usage
 from ..brain import brain
 from ..signals import STOPPED, interrupt
 from ..tools import TOOLS, run_tool
-from .claude_bridge import Refused, ask_claude
 from .prompt import start_thinking, system_prompt
 from ..vision import vision, wants_frame
 from .router import NUDGE
 
-QWEN_PAYG_URL = "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1"
-QWEN_TOKEN_PLAN_URL = "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
-
-
-def qwen_base_url(key=None):
-    """Ключи QwenCloud привязаны к региону и к способу оплаты: обычный ключ (sk-…) — по факту, Сингапур;
-    ключ подписки Token Plan (sk-sp-…) работает только через свой адрес. Другой регион — QWEN_BASE_URL."""
-    if os.environ.get("QWEN_BASE_URL"):
-        return os.environ["QWEN_BASE_URL"]
-    key = config.QWEN_KEY if key is None else key
-    return QWEN_TOKEN_PLAN_URL if (key or "").startswith("sk-sp-") else QWEN_PAYG_URL
-
-
 PROVIDERS = {
-    # Qwen обычно отвечает за 2–5 с, но бывает и 17–29 с на шаг: дольше QWEN_TIMEOUT не ждём — отвечает запасная модель
-    "qwen": {"base_url": qwen_base_url(), "key": lambda: config.QWEN_KEY, "images": True,
-             "timeout": float(os.environ.get("CHLOE_QWEN_TIMEOUT", "15"))},
     "deepseek": {"base_url": os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
                  "key": lambda: config.DEEPSEEK_KEY, "images": False},
-    "anthropic": {"key": lambda: config.ANTHROPIC_KEY, "images": True},   # официальная библиотека Anthropic
-    # Gemini через вход Google, совместимый с OpenAI: быстрый мозг для разговора (CHLOE_MODEL_FAST=gemini-3.5-flash).
-    # Бесплатный тариф Google может использовать присланное для обучения — поэтому скриншоты ему не отправляются
-    # (просьбы про экран берёт сильный мозг), а запасным он не становится: только если выбран явно.
-    "gemini": {"base_url": os.environ.get("GEMINI_OPENAI_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"),
-               "key": lambda: config.GEMINI_KEY, "images": False, "timeout": float(os.environ.get("CHLOE_GEMINI_TIMEOUT", "15"))},
 }
 THINKING = "+thinking"
 # модели, которые видят картинки, хотя их провайдер в целом — нет: DeepSeek V4.1 Flash (с 2026, input_modalities
@@ -90,11 +60,7 @@ def is_no_money(e):
 
 
 def provider_of(model):
-    if model.startswith("claude"):
-        return "anthropic"
-    if model.startswith("gemini"):
-        return "gemini"
-    return "deepseek" if model.startswith("deepseek") else "qwen"
+    return "deepseek" if model.startswith("deepseek") else "gemini"
 
 
 def make_clients():
@@ -105,33 +71,22 @@ def make_clients():
     for name, p in PROVIDERS.items():
         if not p["key"]():
             continue
-        if name == "anthropic":
-            from anthropic import Anthropic
-
-            clients[name] = Anthropic(api_key=p["key"](), timeout=30, max_retries=0)
-        else:
-            # gzip, а не brotli: со старой библиотекой Brotli (<1.2) ответ сервера не распаковывается
-            clients[name] = OpenAI(api_key=p["key"](), base_url=p["base_url"], timeout=p.get("timeout", 30), max_retries=0,
-                                   default_headers={"Accept-Encoding": "gzip, deflate"})
+        # gzip, а не brotli: со старой библиотекой Brotli (<1.2) ответ сервера не распаковывается
+        clients[name] = OpenAI(api_key=p["key"](), base_url=p["base_url"], timeout=p.get("timeout", 30), max_retries=0,
+                               default_headers={"Accept-Encoding": "gzip, deflate"})
     return clients
 
 
 def request_args(model):
     """Имя модели для API и настройки раздумий. Для голосового помощника скорость важнее глубины."""
     name, thinking = (model[:-len(THINKING)], True) if model.endswith(THINKING) else (model, False)
-    if provider_of(name) == "gemini":
-        return name, {"reasoning_effort": "low" if thinking else "none"}   # голосу важнее скорость
-    if provider_of(name) == "deepseek":
-        # раздумья DeepSeek с инструментами требуют возвращать их текст в каждом запросе — без них проще и быстрее
-        return name, {"extra_body": {"thinking": {"type": "disabled"}}}
-    if thinking:
-        return name, {"reasoning_effort": "low", "extra_body": {"enable_thinking": True}}
-    return name, {"extra_body": {"enable_thinking": False}}
+    # раздумья DeepSeek с инструментами требуют возвращать их текст в каждом запросе — без них проще и быстрее
+    return name, {"extra_body": {"thinking": {"type": "disabled"}}}
 
 
 def backups(model):
     """Нужная модель, потом запасные (у кого есть ключ): для сильного мозга — сначала сильные, для быстрого — быстрые."""
-    strong = model == config.MODEL_STRONG and model != config.MODEL_FAST
+    strong = model in (config.MODEL_STRONG, config.STRONG_DEFAULT["deepseek"]) and model != config.MODEL_FAST
     if model == getattr(config, "MODEL_EYES", None):
         strong = True   # глаза заменяет тот, кто тоже видит экран, — сильный, а не быстрый DeepSeek
     providers = [config.PROVIDER] + [p for p in PROVIDERS if p != config.PROVIDER]
@@ -143,18 +98,14 @@ def backups(model):
     seen, out = set(), []
     for m in order:
         chosen = (model, config.MODEL_FAST, config.MODEL_STRONG, getattr(config, "MODEL_EYES", None))
-        chosen_gemini = m and m.startswith("gemini") and m in chosen
         if m and m not in chosen and cap is not None and _price(m) > cap * 1.5:
             continue                                    # запасная не дороже выбранных: выбран Haiku — Sonnet не позовём
         if m and provider_of(m) in BRAIN_SKIP and m not in chosen:
             continue                                    # этот провайдер — только для картинок и видео
-        if m and m not in seen and (m.split("+")[0][:4] in ("qwen", "deep", "clau") or chosen_gemini) \
-                and config.has_key(provider_of(m)):
+        if m and m not in seen and provider_of(m) in PROVIDERS and config.has_key(provider_of(m)):
             seen.add(m)
             out.append(m)
     now = time.time()
-    if qwen_plan.exhausted(now) and any(provider_of(m) != "qwen" for m in out):
-        out = [m for m in out if provider_of(m) != "qwen"]   # пакет Qwen исчерпан — сразу запасные
     ready = [m for m in out if cooldown.get(m, 0) <= now]
     return ready or sorted(out, key=lambda m: cooldown.get(m, 0))[:1]
 
@@ -198,7 +149,6 @@ def keep_last_images(messages, keep=KEEP_IMAGES):
 
 def chat(clients, messages, model, tools=True, max_tokens=1500):
     """Один запрос с запасными моделями. Возвращает (сообщение ответа, модель, которая ответила)."""
-    import anthropic
     import openai
 
     messages = keep_last_images(messages)
@@ -221,26 +171,19 @@ def chat(clients, messages, model, tools=True, max_tokens=1500):
         provider = provider_of(m)
         try:
             started = time.time()
-            if provider == "anthropic":
-                msg = ask_claude(clients[provider], messages, m, tools=tools, max_tokens=max_tokens)
-                usage.from_anthropic(m, getattr(msg, "usage", None), time.time() - started)
-            else:
-                name, extra = request_args(m)
-                resp = clients[provider].chat.completions.create(
-                    model=name, messages=for_provider(messages, provider, m), max_tokens=max_tokens,
-                    **({"tools": tool_specs(tools if isinstance(tools, (set, list, tuple, frozenset)) else None)} if tools else {}),
-                    **extra)
-                msg = resp.choices[0].message
-                usage.from_openai(m, getattr(resp, "usage", None), time.time() - started)
-                if provider == "qwen" and qwen_plan.mark_ok():
-                    print("[кредиты Qwen снова есть — Qwen отвечает]")
+            name, extra = request_args(m)
+            resp = clients[provider].chat.completions.create(
+                model=name, messages=for_provider(messages, provider, m), max_tokens=max_tokens,
+                **({"tools": tool_specs(tools if isinstance(tools, (set, list, tuple, frozenset)) else None)} if tools else {}),
+                **extra)
+            msg = resp.choices[0].message
+            usage.from_openai(m, getattr(resp, "usage", None), time.time() - started)
             print("[{} · {:.1f} с]".format(m, time.time() - started))
             return msg, m
-        except (openai.APIStatusError, openai.APIConnectionError,
-                anthropic.APIStatusError, anthropic.APIConnectionError, Refused) as e:
+        except (openai.APIStatusError, openai.APIConnectionError) as e:
             code = getattr(e, "status_code", None)
-            refused = isinstance(e, Refused)   # Claude отказался — пусть ответит другая модель
-            broke = not refused and is_no_money(e)
+            refused = False
+            broke = is_no_money(e)
             if broke:                          # нет денег у провайдера — пропускаем все его модели, отвечает другой
                 later = [x for x in models[i + 1:] if provider_of(x) != provider]
                 for x in set(models) | {config.MODEL_FAST, config.MODEL_STRONG, getattr(config, "MODEL_EYES", None)} - {None}:
@@ -255,10 +198,6 @@ def chat(clients, messages, model, tools=True, max_tokens=1500):
             if code is not None and code not in COOLDOWN or refused and i == len(models) - 1:
                 raise
             wait = 0 if refused else COOLDOWN.get(code, 60)
-            if provider == "qwen" and qwen_plan.is_quota_error(e):
-                wait = qwen_plan.RETRY_AFTER
-                if qwen_plan.mark_exhausted():
-                    tell_quota_over(models[i + 1] if i + 1 < len(models) else None)
             cooldown[m] = time.time() + wait
             if i == len(models) - 1:
                 raise
@@ -302,20 +241,6 @@ def tell_no_money(provider, next_model):
     try:
         from ..journal import journal
         journal.add("system", "Мышление", text, ok=False)
-    except Exception:
-        pass
-
-
-def tell_quota_over(next_model):
-    """Один раз: пакет Qwen закончился — кто отвечает дальше."""
-    text = "Кредиты Qwen закончились. " + ("Пока отвечаю через {}.".format(
-        "DeepSeek" if next_model.startswith("deepseek") else "Claude") if next_model else "Запасной модели нет.")
-    print("[{}]".format(text))
-    try:
-        from ..journal import journal
-        journal.add("system", "Мышление", text, ok=False)
-        from ..voice import voice
-        voice.say(text)
     except Exception:
         pass
 

@@ -101,12 +101,9 @@ def tool_narrate(a):
     parts = len(audiobook.chapters(cleaned)) if split else 1
     mins = audiobook.minutes(len(cleaned) / (float(a.get("speed") or 1) or 1))
     work = max(1, round(mins / 6))   # 4 куска параллельно — примерно в 6 раз быстрее звучания
-    if voice == "qwen":
-        work = max(1, round(mins / 1.5))
     what = "{} мин звука{}, запись займёт около {} мин".format(mins, ", {} глав".format(parts) if parts > 1 else "", work)
-    if voice == "qwen" or mins > LONG:
-        extra = " Голос Qwen тратит кредиты Token Plan." if voice == "qwen" else ""
-        if not confirm("Озвучить «{}»: {}.{} Начать?".format(title, what, extra)):
+    if mins > LONG:
+        if not confirm("Озвучить «{}»: {}. Начать?".format(title, what)):
             return "Не озвучиваю."
     holder = {}
 

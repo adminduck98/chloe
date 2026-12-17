@@ -99,13 +99,5 @@ class EndToEnd(unittest.TestCase):
             memory.delete(m["id"])
         memory.add("Сестру зовут Мадина", "Люди")
 
-    def test_task_start_and_green_recall(self):
-        fake = Scripted(("text", "Мадине сегодня можно позвонить после шести.", {}))
-        with Calls() as c:
-            think(fake, [], "когда лучше позвонить сестре")
-        self.assertEqual(c.of("chloeTask"), [()])
-        self.assertEqual(c.of("chloeRecall"), [("Сестру зовут Мадина",)])
-        self.assertTrue(any(e["title"].startswith("Вспомнила") for e in journal.list(limit=5)))
-
 if __name__ == "__main__":
     unittest.main()

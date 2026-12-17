@@ -33,14 +33,6 @@ def now_doing():
                             "since": j["started"]})
     except Exception:
         pass
-    try:
-        from .agents import AGENTS, runs
-
-        for r in runs.running():
-            out.append({"what": "{} (агент №{}): {}".format(AGENTS.get(r["agent"], {}).get("name", r["agent"]), r["id"], r["task"][:70]),
-                        "since": r["started"]})
-    except Exception:
-        pass
     return out
 
 
@@ -52,14 +44,6 @@ def waiting():
 
         if getattr(voice, "pending", None):
             out.append({"kind": "question", "what": voice.pending["question"], "since": voice.pending["since"]})
-    except Exception:
-        pass
-    try:
-        from .goals import goals
-
-        for x in goals.attention():
-            out.append({"kind": "goal", "id": x["goal"]["id"], "what": "цель «{}»: {}".format(x["goal"]["title"][:60], x["why"]),
-                        "since": x["goal"]["updated"]})
     except Exception:
         pass
     return out
@@ -74,13 +58,6 @@ def upcoming(hours=24, now=None):
         for r in reminders.pending():
             if r["due"] - now <= hours * 3600:
                 out.append({"what": "напоминание: " + r["text"][:80], "at": r["due"]})
-    except Exception:
-        pass
-    try:
-        from .workflows import workflows
-
-        for w in workflows.upcoming(hours, now):
-            out.append({"what": "автоматизация «{}»".format(w["name"]), "at": w["next_run"]})
     except Exception:
         pass
     return out
@@ -129,23 +106,6 @@ def overview(now=None):
             "upcoming": upcoming(now=now), "today": steps,
             "counts": {"steps": len(tools), "ok": sum(1 for s in tools if s["ok"]), "errors": sum(1 for s in steps if s["error"]),
                        "asked": sum(1 for s in steps if s["kind"] == "confirm")},
-            "undo": undoable(), "workflows": flows(), "proactive": tips()}
+            "undo": undoable()}
 
 
-def tips():
-    try:
-        from . import proactive
-
-        return {"mode": proactive.mode(), "modes": proactive.MODES, "tips": proactive.collect()[:8]}
-    except Exception:
-        return {"mode": "suggest", "modes": {}, "tips": []}
-
-
-def flows():
-    try:
-        from .workflows import workflows
-
-        return [{"id": w["id"], "name": w["name"], "when": w["when"], "enabled": bool(w["enabled"]), "next": w["next_run"],
-                 "last": w["last_run"], "runs": w["runs"], "instruction": w["instruction"][:200]} for w in workflows.all()]
-    except Exception:
-        return []

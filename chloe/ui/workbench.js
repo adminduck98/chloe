@@ -625,7 +625,6 @@
     if (x.do === "say") ask(x.arg);
     if (x.do === "open") a.files_open(x.arg).then(function (r) { if (r && r.error) toast(r.error, true); });
     if (x.do === "reveal") { setOpen(files, true); load(String(x.arg).replace(/\/[^\/]*$/, "")); }
-    if (x.do === "dismiss") a.proactive_dismiss(x.arg).then(inLoad);
     if (x.do !== "answer" && x.do !== "dismiss") { inBadge(); inRender(); }
   });
   inbox.tools.onclick = function (e) {

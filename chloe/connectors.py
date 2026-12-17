@@ -109,16 +109,6 @@ def _tg_forget():
 
 
 
-def _qwen_status():
-    if not config.QWEN_KEY:
-        return "off", "нет ключа"
-    from . import qwen_plan
-
-    if qwen_plan.exhausted():
-        return "fail", "кредиты Token Plan закончились — отвечаю запасной моделью"
-    return "ok", "ключ есть ({})".format("Token Plan" if config.QWEN_KEY.startswith("sk-sp-") else "оплата по факту")
-
-
 def _brain_check(name):
     def go():
         from .system_state import ping_brains
@@ -135,7 +125,7 @@ def _key_status(key, label):
 
 
 def _voice_status():
-    return "ok", {"edge": "Светлана (Microsoft, онлайн)", "piper": "Ирина (офлайн)", "qwen": "голос Qwen"}.get(config.TTS, config.TTS)
+    return "ok", {"edge": "Светлана (Microsoft, онлайн)", "piper": "Ирина (офлайн)"}.get(config.TTS, config.TTS)
 
 
 def _voice_check():
@@ -162,10 +152,9 @@ REGISTRY = [
     Connector("internet", "Интернет", "поиск, страницы, погода, скачивание, YouTube",
               {"web_search", "read_web_page", "show", "weather", "download_file", "play_youtube", "open_url"},
               check=_internet_check),
-    Connector("qwen", "Мозг Qwen", "основной быстрый мозг, голос и слух Qwen", kind=CORE, status=_qwen_status, check=_brain_check("Qwen")),
-    Connector("claude", "Мозг Claude", "сильный мозг для сложных задач и экрана", kind=CORE,
-              status=_key_status("ANTHROPIC_KEY", "ANTHROPIC_API_KEY"), check=_brain_check("Claude")),
-    Connector("deepseek", "Мозг DeepSeek", "запасной мозг", kind=CORE, status=_key_status("DEEPSEEK_KEY", "DEEPSEEK_API_KEY"),
+    Connector("gemini", "Мозг Gemini", "основной мозг: думает и видит экран", kind=CORE,
+              status=_key_status("GEMINI_KEY", "GEMINI_API_KEY"), check=_brain_check("Gemini")),
+    Connector("deepseek", "Мозг DeepSeek", "запасной мозг: отвечает, когда Gemini недоступен", kind=CORE, status=_key_status("DEEPSEEK_KEY", "DEEPSEEK_API_KEY"),
               check=_brain_check("DeepSeek")),
     Connector("voice", "Голос", "как Хлоя говорит", kind=CORE, status=_voice_status, check=_voice_check),
 ]

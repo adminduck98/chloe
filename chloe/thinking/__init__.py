@@ -1,9 +1,7 @@
-"""Мышление: какая модель думает (Qwen, DeepSeek, Claude или Gemini) и общий вход для главного цикла."""
-from anthropic import Anthropic
-
+"""Мышление: какая модель думает (Gemini или DeepSeek) и общий вход для главного цикла.
+С ключами обоих Gemini — основной, DeepSeek — запасной: Gemini не ответил — просьбу делает DeepSeek."""
 from .. import config
 from ..config import GEMINI_KEY
-from .claude import strip_old_images, think_claude, trim_history
 from .gemini import forget_old_gemini, think_gemini
 from .openai_chat import ask_short_openai, forget_old_openai, make_clients, think_openai
 from .router import Route
@@ -21,12 +19,31 @@ def think(client, messages, user_text):
     brain.task()
     if config.PROVIDER in config.OPENAI_STYLE:
         answer = think_openai(client, messages, user_text, route)
-    elif config.PROVIDER == "gemini":
-        answer = think_gemini(client, messages, user_text, route)
     else:
-        answer = think_claude(client, messages, user_text, route)
+        try:
+            answer = think_gemini(client, messages, user_text, route)
+        except Exception as e:
+            if not config.DEEPSEEK_KEY:
+                raise
+            print("[Gemini не ответил ({}) — эту просьбу делает DeepSeek]".format(str(e)[:80]))
+            journal.add("brain", "Мышление", "Gemini не ответил — запасной мозг DeepSeek", {"error": str(e)[:300]}, ok=False)
+            answer = think_backup(user_text, route)
     show_recall(user_text, " ".join(state["task_used"]) + " " + (answer or ""))
     return answer
+
+
+_backup = {"clients": None, "messages": []}   # запасной мозг DeepSeek: свои клиенты и своя история
+
+
+def think_backup(user_text, route):
+    """Просьба, на которую Gemini не ответил, — DeepSeek-ом (тот же уровень: быстрый или сильный)."""
+    if _backup["clients"] is None:
+        _backup["clients"] = make_clients()
+    strong = route.model != route.fast
+    route.fast, route.strong, route.eyes = config.FAST_DEFAULT["deepseek"], config.STRONG_DEFAULT["deepseek"], None
+    route.model = route.strong if strong else route.fast
+    forget_old_openai(_backup["messages"])
+    return think_openai(_backup["clients"], _backup["messages"], user_text, route)
 
 
 def show_recall(user_text, used_text):
@@ -39,38 +56,30 @@ def show_recall(user_text, used_text):
 def forget_old(messages):
     if config.PROVIDER in config.OPENAI_STYLE:
         forget_old_openai(messages)
-    elif config.PROVIDER == "gemini":
-        forget_old_gemini(messages)
     else:
-        strip_old_images(messages)
-        trim_history(messages)
+        forget_old_gemini(messages)
 
 
 def make_client():
     if config.PROVIDER in config.OPENAI_STYLE:
         return make_clients()
-    if config.PROVIDER == "gemini":
-        from google import genai
-        from google.genai import types
+    from google import genai
+    from google.genai import types
 
-        # без долгих повторов: при перегрузке быстрее перейти на запасную модель
-        return genai.Client(api_key=GEMINI_KEY, http_options=types.HttpOptions(
-            timeout=25000,   # мс: зависшая модель не должна держать Chloe долго — лучше перейти на запасную
-            retry_options=types.HttpRetryOptions(attempts=1)))   # повторы не нужны: есть запасные модели
-    return Anthropic()
+    # без долгих повторов: при перегрузке быстрее перейти на запасную модель
+    return genai.Client(api_key=GEMINI_KEY, http_options=types.HttpOptions(
+        timeout=25000,   # мс: зависшая модель не должна держать Chloe долго — лучше перейти на запасную
+        retry_options=types.HttpRetryOptions(attempts=1)))   # повторы не нужны: есть запасные модели
 
 
 def ask_short(client, prompt):
     """Короткий ответ быстрой модели без инструментов (например, название темы во сне)."""
     if config.PROVIDER in config.OPENAI_STYLE:
         return ask_short_openai(client, prompt)
-    if config.PROVIDER == "gemini":
-        from google.genai import types
+    from google.genai import types
 
-        from .gemini import gemini_generate
+    from .gemini import gemini_generate
 
-        cfg = types.GenerateContentConfig(max_output_tokens=40)
-        resp = gemini_generate(client, [types.Content(role="user", parts=[types.Part.from_text(text=prompt)])], cfg, config.MODEL_FAST)
-        return "".join(p.text for p in (resp.candidates[0].content.parts or []) if p.text and not p.thought)
-    resp = client.messages.create(model=config.MODEL_FAST, max_tokens=40, messages=[{"role": "user", "content": prompt}])
-    return "".join(b.text for b in resp.content if b.type == "text")
+    cfg = types.GenerateContentConfig(max_output_tokens=40)
+    resp = gemini_generate(client, [types.Content(role="user", parts=[types.Part.from_text(text=prompt)])], cfg, config.MODEL_FAST)
+    return "".join(p.text for p in (resp.candidates[0].content.parts or []) if p.text and not p.thought)

@@ -60,25 +60,9 @@ def _ready(now):
     return out
 
 
-def _tips():
-    try:
-        from . import proactive
-
-        tips = proactive.collect()[:6]
-    except Exception:
-        return []
-    out = []
-    for t in tips:
-        acts = [{"label": "да, сделай", "do": "say", "arg": t["say"]}] if t.get("say") else []
-        acts.append({"label": "не надо", "do": "dismiss", "arg": t["key"]})
-        out.append({"key": "tip:" + t["key"], "kind": "tip", "group": "Подсказки", "title": t["text"], "sub": t.get("why", ""),
-                    "ts": None, "urgent": t.get("priority") == 1, "actions": acts})
-    return out
-
-
 def collect(now=None):
     now = now or time.time()
-    items = _waiting() + _ready(now) + _tips()
+    items = _waiting() + _ready(now)
     order = {"Ждёт ответа": 0, "Готово": 1, "Ждёт решения": 2, "Не получилось": 3, "Цели": 4, "Подсказки": 5}
     items.sort(key=lambda i: (order.get(i.get("group"), 9), -(i.get("ts") or 0)))
     return items
