@@ -438,6 +438,7 @@ class Api:
         return {
             "provider": config.PROVIDER,
             "fast": config.MODEL_FAST, "strong": config.MODEL_STRONG, "eyes": getattr(config, "MODEL_EYES", None),
+            "backup": config.STRONG_DEFAULT["deepseek"] if config.PROVIDER == "gemini" and config.DEEPSEEK_KEY else None,
             "models": list(dict.fromkeys(models)),
             "vision": {"on": vision.enabled, "title": "" if vision.private else vision.title[:80], "private": vision.private},
             "memory": len(memory.items),
