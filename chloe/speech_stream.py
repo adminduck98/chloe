@@ -5,6 +5,7 @@
 пока звучит текущая. Нет miniaudio — voice.py говорит по-старому (целым файлом).
 """
 import asyncio
+from contextvars import copy_context
 import re
 import threading
 import time
@@ -43,7 +44,7 @@ class Download:
         self.done = False
         self.failed = False
         self.cond = threading.Condition()
-        threading.Thread(target=self._run, daemon=True, name="voice-download").start()
+        threading.Thread(target=copy_context().run, args=(self._run,), daemon=True, name="voice-download").start()
 
     def _run(self):
         import edge_tts
@@ -232,7 +233,7 @@ def speak(parts, voice_name, interrupt, make=None):
             yield downloads[i]
 
     player = Player(interrupt)
-    threading.Thread(target=player.feed, args=(ordered,), daemon=True, name="voice-decode").start()
+    threading.Thread(target=copy_context().run, args=(player.feed, ordered), daemon=True, name="voice-decode").start()
     deadline = time.time() + 15
     while player.buffered() < START_AFTER and not player.finished and time.time() < deadline and not interrupt.is_set():
         time.sleep(0.02)

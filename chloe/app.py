@@ -11,6 +11,7 @@ import time
 
 from . import config
 from .verification import scope
+from .persona import reply_tone
 from .brain import brain
 from . import remote, skillbook, snapshots
 from .changes import changes
@@ -290,7 +291,8 @@ def assistant(args):
                 print("[думала {:.1f} с]".format(time.time() - started))
                 forget_old(messages)
                 if answer and not interrupt.is_set():
-                    voice.say(answer)
+                    with reply_tone(command if not attempt else ""):
+                        voice.say(answer)
             finally:
                 busy.clear()
             if interrupt.is_set():

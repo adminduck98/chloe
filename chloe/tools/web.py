@@ -126,8 +126,27 @@ def tool_read_web_page(a):
             if not self.skip and data.strip():
                 self.out.append(data.strip())
 
-    r = requests.get(a["url"], timeout=20, headers={"User-Agent": "Chloe-assistant"})
-    r.raise_for_status()
+    from ..signals import interrupt
+    from ..verification import current
+
+    def fetch():
+        response = requests.get(a["url"], timeout=20, headers={"User-Agent": "Chloe-assistant"})
+        response.raise_for_status()
+        return response
+
+    try:
+        r = fetch()
+    except (requests.Timeout, requests.HTTPError) as exc:
+        transient = isinstance(exc, requests.Timeout) or getattr(exc.response, "status_code", 0) in (502, 503, 504)
+        attempt = current.get()
+        if not attempt or attempt.retried_read or not transient or interrupt.wait(0.4):
+            raise
+        from ..permissions import permissions
+
+        if permissions.check("read_web_page", a) is not None:
+            raise
+        attempt.retried_read = True
+        r = fetch()
     s = Strip()
     s.feed(r.text)
     text = re.sub(r"\s+", " ", " ".join(s.out))

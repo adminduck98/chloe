@@ -14,6 +14,8 @@
 emotions (on/off). Меняются голосом: «говори медленнее», «голос пониже», «без эмоций», «верни голос как был».
 """
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from .settings import settings
 
@@ -54,10 +56,38 @@ def reset():
 def signature():
     """Отпечаток профиля — для готовых фраз: поменяли голос — фразы запишутся заново."""
     p = profile()
-    return "{voice}/{rate}/{pitch}/{volume}/{pauses}".format(**p)
+    key = "{voice}/{rate}/{pitch}/{volume}/{pauses}".format(**p)
+    return key if _tone.get() == "neutral" else key + "/" + _tone.get()
 
 
 # --- подача ---
+_tone = ContextVar("reply_tone", default="neutral")
+
+
+def requested_tone(text):
+    if re.search(r"\b(говори мягче|ответь спокойно|мне тревожно|я переживаю)\b", text, re.I):
+        return "soft"
+    if re.search(r"\b(без шуток|ответь серьёзно|ответь серьезно)\b", text, re.I):
+        return "serious"
+    if re.search(r"\b(ответь весело|подбодри меня)\b", text, re.I):
+        return "joy"
+    return "neutral"
+
+
+def response_style(text):
+    return {"soft": "[Ответь спокойно и бережно.] ", "serious": "[Ответь по делу, без шуток.] ",
+            "joy": "[Ответь тепло, с лёгким юмором.] "}.get(requested_tone(text), "")
+
+
+@contextmanager
+def reply_tone(text):
+    token = _tone.set(requested_tone(text))
+    try:
+        yield
+    finally:
+        _tone.reset(token)
+
+
 def mood(text):
     if not profile()["emotions"]:
         return "neutral"
@@ -66,6 +96,8 @@ def mood(text):
         return "serious"
     if SOFT.search(t):
         return "soft"
+    if _tone.get() != "neutral":
+        return _tone.get()
     if JOY.search(t):
         return "joy"
     return "neutral"

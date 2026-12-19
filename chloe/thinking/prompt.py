@@ -135,6 +135,7 @@ def start_thinking(user_text):
         pass
     if work:
         seen = (seen + "\n" + work) if seen else work
-    if seen and wants_frame(user_text) and vision.fresh_frame():
-        seen += " [Кадр экрана приложен — это то, что пользователь видит прямо сейчас.]"
+    from ..persona import response_style
+
+    before += response_style(user_text)
     return "{}[{}] {}{}{}".format(before, time.strftime("%H:%M"), user_text, recall, ("\n" + seen) if seen else "")

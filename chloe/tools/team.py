@@ -22,6 +22,17 @@ def tool_delegate(a):
     if len(task) < 5:
         return "Нужна задача (task) — что агенту сделать."
     try:
+        if a.get("partner"):
+            partner = ag.find(a["partner"])
+            second = (a.get("partner_task") or "").strip()
+            if not partner or partner == agent or len(second) < 5:
+                return "Не могу: нужны другой агент и отдельная задача partner_task."
+            with ag.runs.lock:
+                if len(ag.runs.running()) + 2 > ag.MAX_PARALLEL:
+                    return "Не могу: для пары нужны два свободных места."
+                first = ag.delegate(agent, task, announce=_announce)
+                other = ag.delegate(partner, second, announce=_announce)
+            return f"Параллельно запущены №{first} и №{other}. Дождись обоих отчётов перед выводами."
         rid = ag.delegate(agent, task, announce=_announce)
     except ag.AgentError as e:
         return "Не могу: {}.".format(e)

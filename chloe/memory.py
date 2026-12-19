@@ -96,18 +96,23 @@ class Memory:
         """Давние воспоминания (не попавшие в подсказку), в которых есть слова просьбы: «как зовут мою сестру?»
         найдёт «сестру зовут Мадина», даже если это записано год назад и сотни фактов назад."""
         want = terms(query)
-        if not want or limit <= 0:
+        if not query.strip() or limit <= 0:
             return []
         skip = set(skip_ids)
         with self.lock:
             docs = [(m.copy(), terms(m["text"])) for m in self.items if m["id"] not in skip]
+        from .local_memory import scores
+
+        semantic = scores(query, docs)
         counts = Counter(w for _, words in docs for w in words & want)
         weights = {w: 1 + math.log((len(docs) + 1) / (n + 1)) for w, n in counts.items()}
         scored = []
         for m, words in docs:
             hit = words & want
-            if hit:
+            similarity = semantic.get(m["id"], 0)
+            if hit or similarity >= 0.62:
                 score = sum(weights[w] for w in sorted(hit)) / (1 + 0.03 * len(words - want))
+                score += 4 * max(0, similarity - 0.45)
                 scored.append((score, m.get("important", False), m["id"], m))
         scored.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
         return [m for *_, m in scored[:limit]]

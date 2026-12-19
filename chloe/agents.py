@@ -156,9 +156,10 @@ def delegate(agent_id, task, announce=None, wait=False, **kw):
     """Поручить задачу агенту. В фоне (по умолчанию) — возвращает номер; wait=True — сразу отчёт."""
     if agent_id not in AGENTS:
         raise AgentError("нет такого агента")
-    if len(runs.running()) >= MAX_PARALLEL and not wait:
-        raise AgentError("уже работают {} агента — подожди, пока кто-то закончит".format(MAX_PARALLEL))
-    rid = runs.start(agent_id, task)
+    with runs.lock:
+        if len(runs.running()) >= MAX_PARALLEL and not wait:
+            raise AgentError("уже работают {} агента — подожди, пока кто-то закончит".format(MAX_PARALLEL))
+        rid = runs.start(agent_id, task)
     stop = threading.Event()
     _stops[rid] = stop
 

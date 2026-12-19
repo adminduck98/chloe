@@ -13,11 +13,12 @@ class Attempt:
     started: float
     audit: bool = False
     closed: bool = False
+    retried_read: bool = False
     checks: dict = field(default_factory=dict)
     errors: dict = field(default_factory=dict)
 
     def observe(self, name, args, failed):
-        if name == "mission":
+        if name in ("mission", "delegate"):
             return
         checked = name in ("write_text_file", "create_folder", "run_command")
         # Успех другой команды или запись другого файла не снимают прошлую ошибку.
@@ -33,6 +34,8 @@ class Attempt:
         return ", ".join(sorted(k for k, ok in self.checks.items() if ok))
 
     def guard(self, name, args):
+        if name == "delegate":
+            return "Фоновая задача не подтверждает выполнение шага. Выполни шаг сама."
         if self.closed:
             return "Шаг уже закрыт. Дальше ничего не выполняй."
         report = name == "mission" and args.get("action") == "report"

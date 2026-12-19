@@ -465,8 +465,9 @@ TOOLS = [
                                         "разобрать вопрос по коду Chloe или проекту; projects — собрать картину по проекту и предложить шаг; "
                                         "creative — придумать и сделать картинки или тексты. task — подробное поручение (что выяснить, в каком "
                                         "виде отчёт). Работает в фоне: сразу скажи пользователю, что поручила, отчёт придёт сам. Для быстрых "
-                                        "вопросов на один шаг агент не нужен — делай сама.",
-     "input_schema": schema({"agent": {"type": "string", "enum": ["researcher", "security", "developer", "projects", "creative"]}, "task": S},
+                                        "вопросов на один шаг агент не нужен — делай сама. Для двух независимых задач добавь partner и partner_task.",
+     "input_schema": schema({"agent": {"type": "string", "enum": ["researcher", "security", "developer", "projects", "creative"]}, "task": S,
+                             "partner": S, "partner_task": S},
                             ["agent", "task"])},
     {"name": "agents", "description": "Агенты Chloe: list — кто есть и кто сейчас работает; reports — последние отчёты; show — id: "
                                       "отчёт целиком; stop — id: остановить.",
