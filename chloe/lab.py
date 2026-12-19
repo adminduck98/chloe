@@ -30,14 +30,16 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PYTHON = os.path.join(PROJECT, ".venv", "bin", "python")
 LAB_DIR = DATA / "lab"
 TEST_TIMEOUT = 900
-PROTECTED = {"chloe/posting.py", "chloe/tools/social.py", "chloe/social.py", "chloe/dialogue.py",
+PROTECTED = {"chloe/fetch_conversations.py", "chloe/tune_answers.py", "chloe/evaluate_conversation.py",
+             "chloe/word_model.py", "chloe/conversation.py", "chloe/train_conversation.py", "chloe/pack_conversation.py",
+             "chloe/posting.py", "chloe/tools/social.py", "chloe/social.py", "chloe/dialogue.py",
              "chloe/planner.py", "chloe/remote.py", "chloe/handoff.py", "chloe/app.py",
              "chloe/deployment.py", "chloe/language.py", "chloe/routing.py", "chloe/settings.py",
              "chloe/adaptive.py", "chloe/verification.py", "chloe/tools/__init__.py", "chloe/safemode.py", "chloe/voice.py",
              "chloe/permissions.py", "chloe/security.py", "chloe/sandbox.py", "chloe/secret.py", "chloe/config.py",
              "chloe/autostart.py", "chloe/lab.py", "chloe/tools/system.py", "chloe/tools/access.py", "chloe/tools/sec.py",
              "chloe/tools/improve.py", "start.sh", "run.py"}
-PROTECTED_TESTS = {"tests/test_handoff.py", "tests/test_planner.py",
+PROTECTED_TESTS = {"tests/test_conversation.py", "tests/test_handoff.py", "tests/test_planner.py",
                    "tests/test_deployment.py", "tests/test_training.py", "tests/test_adaptive.py", "tests/test_verification.py", "tests/test_security.py", "tests/test_sandbox.py", "tests/test_permissions.py", "tests/test_keys_file.py",
                    "tests/test_lab.py", "tests/test_safety.py", "tests/test_secret.py", "tests/__init__.py"}
 CORRECTION = re.compile(r"\b(не так|неправильно|не то|ошиблась|ошибся|зачем ты|я же сказал|не надо было|опять не)\b", re.I)
