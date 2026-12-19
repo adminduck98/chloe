@@ -29,10 +29,17 @@ def automatic_enabled():
             and permissions.check("self_improve", {}) is None)
 
 
+def deploy_enabled():
+    from ..settings import settings
+
+    return settings.get("repair_deploy_" + L.config.PROVIDER, False) and automatic_enabled()
+
+
 def observe_fault(tool, exc):
     """Фоновая диагностика только для повторов в собственном коде обработчика."""
     import os
     import sqlite3
+    import inspect
     from .. import adaptive
 
     try:
@@ -55,6 +62,10 @@ def observe_fault(tool, exc):
                 issue = {"key": L._key(tool, fault), "kind": "tool", "tool": tool,
                          "title": tool + ": " + fault, "count": count, "automatic": True,
                          "examples": [{"location": fault}], "module": filename}
+                try:
+                    issue["source"] = inspect.getsource(tb.tb_frame.f_code)[:8000]
+                except (OSError, TypeError):
+                    pass
                 _launch(issue)
     except (sqlite3.Error, RuntimeError, OSError, ValueError) as exc:
         print("[авторазбор пропущен]", type(exc).__name__)
@@ -103,6 +114,14 @@ def _work(issue):
                 lab.set(iid, status="failed", test_result=type(exc).__name__)
                 raise
             lab.set(iid, status="ready" if ok else "failed", test_result=report[:3000], base_sha=base)
+            if ok and auto and deploy_enabled():
+                from ..deployment import automatic_item, deploy
+
+                candidate = automatic_item(lab.get(iid), issue["module"])
+                if candidate:
+                    sha = deploy(lab, candidate, deploy_enabled)
+                    _say(f"Исправление №{iid} внедрено и перепроверено. Локальный коммит {sha}. Перезапустите Chloe.")
+                    return
             if ok:
                 _say(f"Предложение №{iid} проверено, {report}. Для просмотра скажите «покажи улучшение {iid}».")
                 return
@@ -120,13 +139,24 @@ def _work(issue):
 def tool_self_improve(a):
     action = a.get("action", "review")
     try:
-        if action in ("stats", "auto_on", "auto_off", "learning_on", "learning_off", "reset"):
+        if action in ("train", "deploy_on", "deploy_off", "stats", "auto_on", "auto_off", "learning_on", "learning_off", "reset"):
             from .. import adaptive
             from ..settings import settings
 
+            if action == "train":
+                return adaptive.store.train(force=True) if adaptive.enabled() else "Обучение выключено."
+            if action in ("deploy_on", "deploy_off"):
+                if action == "deploy_on":
+                    if not automatic_enabled():
+                        return "Сначала включите обучение и авторазбор."
+                    if not confirm("Разрешить Chloe самостоятельно коммитить проверенные числовые правки в расчётах новостей и видео с автоматическим откатом?", force=True):
+                        return "Не включаю."
+                settings.set("repair_deploy_" + L.config.PROVIDER, action == "deploy_on")
+                return tool_self_improve({"action": "stats"})
             if action == "stats":
                 return ("Обучение: {}. Авторазбор: {}.".format("вкл" if adaptive.enabled() else "выкл",
                         "вкл" if automatic_enabled() else "выкл") +
+                        (" Автовнедрение включено." if deploy_enabled() else " Автовнедрение выключено.") +
                         ("\n" + adaptive.stats() if adaptive.enabled() else ""))
             if action == "reset":
                 if not confirm("Стереть статистику обучения и счётчики авторазбора?", force=True):
@@ -194,13 +224,18 @@ def tool_self_improve(a):
                 "правку кода в {} ({})".format(", ".join(item["files"]), item["test_result"][:60])
             if not confirm("Внедрить улучшение №{} — {}?".format(item["id"], what), force=True):
                 return "Не внедряю."
-            res = L.apply(item)
-            lab.set(item["id"], status="applied", applied_at=time.time(), commit_sha=res if item["kind"] == "code" else None)
             if item["kind"] == "code":
+                from ..deployment import deploy
+
+                res = deploy(lab, item)
                 return ("Внедрила: коммит {} (на GitHub не отправляла). Заработает после перезапуска Chloe. "
                         "Передумали — «отмени улучшение {}».".format(res, item["id"]))
+            res = L.apply(item)
+            lab.set(item["id"], status="applied", applied_at=time.time())
             return "Внедрила: " + res + "."
         if action == "reject":
+            if item["status"] not in ("ready", "proposed", "failed"):
+                return "Нельзя отклонить предложение в текущем состоянии."
             lab.set(item["id"], status="rejected")
             return "Отклонила предложение №{}.".format(item["id"])
         if action == "undo":

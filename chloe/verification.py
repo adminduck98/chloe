@@ -7,6 +7,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 
+READ_CHECKS = {"read_text_file", "list_folder", "search_files", "read_web_page", "web_search",
+               "ask_knowledge", "project_overview", "news", "system_info", "conversation_log"}
+
+
 @dataclass
 class Attempt:
     mid: int
@@ -20,6 +24,7 @@ class Attempt:
 
     pending: tuple | None = None
     sent_video: bool = False
+    verify_only: bool = False
 
     def wait_for(self, kind, *ids):
         self.pending = (kind, ids, time.time())
@@ -28,6 +33,8 @@ class Attempt:
         if name in ("mission", "delegate"):
             return
         checked = name in ("write_text_file", "create_folder", "run_command")
+        if name in READ_CHECKS and self.verify_only:
+            checked = True
         if name == "youtube" and args.get("action") == "send":
             checked = self.sent_video
         # Успех другой команды или запись другого файла не снимают прошлую ошибку.
@@ -50,6 +57,8 @@ class Attempt:
         if self.closed:
             return "Шаг уже закрыт. Дальше ничего не выполняй."
         report = name == "mission" and args.get("action") == "report"
+        if self.verify_only and not report and name not in READ_CHECKS:
+            return "Проверка результата допускает только чтение и отчёт."
         if name == "mission" and not report and args.get("action") not in ("show", "list", "status"):
             return "Во время шага нельзя менять план или запускать другие задания."
         if self.audit and not report:

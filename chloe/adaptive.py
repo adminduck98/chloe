@@ -58,6 +58,9 @@ class Outcomes:
                 ts REAL, topic TEXT, tool TEXT, ok INTEGER, recovered_from TEXT)""")
             if "rating" not in {row[1] for row in self.db.execute("PRAGMA table_info(tool_outcomes)")}:
                 self.db.execute("ALTER TABLE tool_outcomes ADD COLUMN rating INTEGER")
+            self.db.execute("""CREATE TABLE IF NOT EXISTS routing (
+                id INTEGER PRIMARY KEY, last_id INTEGER, trained REAL, schema_id TEXT,
+                weights TEXT, n INTEGER, score REAL)""")
             self.db.execute("""CREATE TABLE IF NOT EXISTS repair_events (
                 ts REAL, tool TEXT, error TEXT, launched INTEGER)""")
 
@@ -78,6 +81,24 @@ class Outcomes:
                                 (now, topic, tool, int(ok), failed if ok else None))
                 failed = None if ok else tool
                 self.last = (cur.lastrowid, now)
+
+    def train(self, force=False, now=None):
+        from .routing import fit
+
+        with self.lock, self.db:
+            return fit(self.db, GROUPS, force, now)
+
+    def recommend(self, topic):
+        from .routing import read, predict, features
+
+        rows = self.ranking(topic)
+        with self.lock:
+            w = read(self.db, GROUPS, time.time())
+        if w is None:
+            return rows
+        f = features(GROUPS)
+        return sorted(((tool, (score+float(predict(f[topic, tool], w)))/2, count)
+                       for tool, score, count in rows), key=lambda r: -r[1])
 
     def rate(self, positive, now=None):
         now = time.time() if now is None else now
@@ -128,6 +149,7 @@ class Outcomes:
             self.last = None
             self.db.execute("DELETE FROM tool_outcomes")
             self.db.execute("DELETE FROM repair_events")
+            self.db.execute("DELETE FROM routing")
 
 
 store = Outcomes(JOURNAL_FILE)
@@ -153,6 +175,7 @@ def session(text):
         if events and not interrupt.is_set() and enabled():
             try:
                 store.record(topic, events)
+                store.train()
             except sqlite3.Error:
                 pass  # сбой статистики не должен повторно запускать задачу
     finally:
@@ -166,7 +189,7 @@ def hint():
     from .permissions import permissions
 
     try:
-        rows = store.ranking(active[0])
+        rows = store.recommend(active[0])
     except sqlite3.Error:
         return ""
     for tool, score, _ in rows:
@@ -189,6 +212,10 @@ def feedback(command):
 
 def stats():
     lines = []
+    with store.lock:
+        model = store.db.execute("SELECT n,score FROM routing WHERE trained>=?", (time.time()-30*DAY,)).fetchone()
+    if model:
+        lines.append(f"Модель выбора инструментов обучена на {model[0]} наблюдениях. Ошибка {model[1]:.4f}.")
     for topic in GROUPS:
         for tool, score, recovered in store.ranking(topic):
             lines.append(f"{topic} · {tool}: оценка успешности {score:.0%}, успехов после ошибки другого инструмента {recovered}")

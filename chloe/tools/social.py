@@ -93,6 +93,16 @@ def tool_social(a):
         post = social.get(pid)
         if not post:
             return "Нет поста №{}. Номера — в action=list.".format(pid)
+        if action == "mobile":
+            from .. import handoff, remote
+            from ..connectors import is_on
+
+            if not remote.ENABLED or not is_on("remote"):
+                return "Сначала включите телефон-пульт."
+            try:
+                return handoff.prepare(post, confirm)
+            except OSError:
+                return "Не могу прочитать файл поста."
         if action == "edit":
             fields = {k: a.get(k) for k in ("text", "title", "channel", "network", "media")}
             if a.get("when") is not None:

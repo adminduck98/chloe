@@ -926,6 +926,12 @@ def main():
     if not autostart.single_instance():
         print("Chloe уже работает — вторая копия не нужна (обе слушали бы микрофон). Выхожу.")
         return
+    from .deployment import recover
+    from .lab import lab
+
+    if recover(lab):
+        print("Проверка исправления была прервана. Проверьте список улучшений и состояние Git, затем перезапустите Chloe.")
+        return
     voice.enabled = not args.text
     if voice.enabled:
         if config.TTS in ("piper", "edge"):   # Ирина нужна только там, где она основной или запасной голос

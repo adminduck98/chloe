@@ -187,6 +187,11 @@
     bar.id = "phoneBar";
     bar.innerHTML = "<i id='phoneDot'></i><input id='phoneText' placeholder='Напишите Хлое…' autocomplete='off' enterkeyhint='send'>" +
       "<button id='phoneSpeak' title='Озвучивать ответы на телефоне' aria-label='Озвучивать ответы'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 10v4h4l5 4V6L8 10z'/><path class='wave' d='M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'/></svg></button><button id='phoneMic' title='Сказать' aria-label='Сказать'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' aria-hidden='true'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/></svg></button>";
+    var mobile = document.createElement("a");
+    mobile.href = "/mobile.html";
+    mobile.textContent = "Чат";
+    mobile.style.color = "#b4ffe5";
+    bar.prepend(mobile);
     document.body.appendChild(bar);
     var input = document.getElementById("phoneText"), speakBtn = document.getElementById("phoneSpeak");
     input.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") { send(input.value); input.value = ""; } });

@@ -57,6 +57,8 @@ class Missions:
             status TEXT NOT NULL DEFAULT 'todo', result TEXT, started REAL, finished REAL)""")
         if "checks" not in {r[1] for r in self.db.execute("PRAGMA table_info(mission_steps)")}:
             self.db.execute("ALTER TABLE mission_steps ADD COLUMN checks TEXT")
+        if "verify_only" not in {r[1] for r in self.db.execute("PRAGMA table_info(mission_steps)")}:
+            self.db.execute("ALTER TABLE mission_steps ADD COLUMN verify_only INTEGER DEFAULT 0")
         self.db.commit()
 
     # --- создание и чтение ---
@@ -382,7 +384,7 @@ def tick(now=None, say=None):
     if step is None:
         return finish(missions.get(m["id"]), say)
     cmd = Typed(step_request(missions.get(m["id"]), step), "local")
-    cmd.attempt = Attempt(m["id"], step["id"], step["started"])
+    cmd.attempt = Attempt(m["id"], step["id"], step["started"], verify_only=bool(step.get("verify_only")))
     _feed.update(step=step["id"], pushed=now, attempt=cmd.attempt)
     print("[задание] №{} шаг: {}".format(m["id"], step["title"][:80]))
     commands.put(cmd)
@@ -405,6 +407,13 @@ def finish(m, say=None):
 
 def runner(say, stop=None):
     while not (stop and stop.is_set()):
+        try:
+            from .goals import goals
+            from .planner import tick as schedule_tick
+
+            schedule_tick(goals, missions)
+        except Exception as e:
+            print("[расписание целей]", type(e).__name__)
         try:
             tick(say=say)
         except Exception as e:
