@@ -6,7 +6,13 @@
     python run.py --no-window   # только голос, без окна
     python run.py --text        # без микрофона: команды с клавиатуры, ответы текстом
 """
-from chloe.app import main
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--local-chat" in sys.argv[1:]:
+        from chloe.dialogue import console
+        console()
+    else:
+        from chloe.app import main
+        main()

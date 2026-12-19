@@ -37,6 +37,8 @@ def describe(p, full=False):
     if p["media"]:
         head += " [файлов: {}]".format(len(p["media"]))
     text = p["text"] if full else (p["text"][:120] + ("…" if len(p["text"]) > 120 else ""))
+    if full and p["result"] and p["status"] in ("failed", "published"):
+        head += " · " + p["result"][:250]
     return head + "\n   " + text.replace("\n", " ")
 
 
@@ -93,6 +95,11 @@ def tool_social(a):
         post = social.get(pid)
         if not post:
             return "Нет поста №{}. Номера — в action=list.".format(pid)
+        if post["status"] == "sending":
+            return "Публикация начата. Проверьте аккаунт, не отправляйте повторно."
+        if action == "direct":
+            from ..posting import approve
+            return approve(social, post, a, confirm)
         if action == "mobile":
             from .. import handoff, remote
             from ..connectors import is_on
@@ -147,7 +154,10 @@ def watcher(say, every=60, stop=None):
 
         for p in ([] if safe_on() else social.due_now()):          # безопасный режим — посты ждут
             try:
-                if p["network"] == "telegram" and p["status"] == "approved":
+                if p["network"] in ("instagram", "tiktok") and p["status"] == "approved":
+                    from ..posting import dispatch
+                    say(dispatch(social, p))
+                elif p["network"] == "telegram" and p["status"] == "approved":
                     say("Пост в канале: " + release(p))
                 elif p["network"] == "telegram":
                     social.update(p["id"], due=None)

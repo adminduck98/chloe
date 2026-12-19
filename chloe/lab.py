@@ -30,7 +30,8 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PYTHON = os.path.join(PROJECT, ".venv", "bin", "python")
 LAB_DIR = DATA / "lab"
 TEST_TIMEOUT = 900
-PROTECTED = {"chloe/planner.py", "chloe/remote.py", "chloe/handoff.py", "chloe/app.py",
+PROTECTED = {"chloe/posting.py", "chloe/tools/social.py", "chloe/social.py", "chloe/dialogue.py",
+             "chloe/planner.py", "chloe/remote.py", "chloe/handoff.py", "chloe/app.py",
              "chloe/deployment.py", "chloe/language.py", "chloe/routing.py", "chloe/settings.py",
              "chloe/adaptive.py", "chloe/verification.py", "chloe/tools/__init__.py", "chloe/safemode.py", "chloe/voice.py",
              "chloe/permissions.py", "chloe/security.py", "chloe/sandbox.py", "chloe/secret.py", "chloe/config.py",

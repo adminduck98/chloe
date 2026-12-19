@@ -3,10 +3,8 @@
 Пишет посты мозг Chloe (это аргументы инструмента social), здесь — хранение и выпуск:
 - Telegram-канал: публикует сама, от имени пользователя (Telethon, тот же вход, что и для чтения Telegram);
   только после «да» на конкретный текст, канал и время. Изменили пост — согласие нужно заново.
-- Instagram, YouTube, TikTok: официальной публикации «от имени человека» у них нет без бизнес-аккаунтов и
-  проверки приложения, поэтому Chloe собирает готовый пакет (подпись, хэштеги, картинка или ролик)
-  в «Документы/Chloe/Посты», открывает папку и страницу загрузки — выкладывает пользователь сам.
-Запланированный пост: в срок Telegram-пост уходит сам (если одобрен), для остальных Chloe напоминает и готовит пакет.
+- Instagram и TikTok поддерживают отдельную прямую публикацию через posting.
+  По умолчанию для этих сетей и YouTube готовится пакет для ручной загрузки.
 Таблица soc_posts в ~/.chloe/chloe.db.
 """
 import json
@@ -28,7 +26,7 @@ CAPTION = 1024                     # Telegram: подпись под карти�
 UPLOAD = {"instagram": "https://www.instagram.com/", "youtube": "https://studio.youtube.com/",
           "tiktok": "https://www.tiktok.com/upload"}
 EXPORT_DIR = user_dir("DOCUMENTS", "Documents") / "Chloe" / "Посты"
-STATUS = {"draft": "черновик", "approved": "одобрен", "published": "опубликован", "exported": "пакет готов",
+STATUS = {"sending": "отправка начата, при обрыве проверьте аккаунт", "draft": "черновик", "approved": "одобрен", "published": "опубликован", "exported": "пакет готов",
           "failed": "ошибка", "cancelled": "отменён"}
 MEDIA_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".mov", ".webm"}
 
@@ -113,7 +111,7 @@ class Social:
             return self._row(self.db.execute("SELECT * FROM soc_posts WHERE id = ?", (pid,)).fetchone())
 
     def posts(self, include_done=False):
-        q = "SELECT * FROM soc_posts" + ("" if include_done else " WHERE status IN ('draft', 'approved', 'failed', 'exported')")
+        q = "SELECT * FROM soc_posts" + ("" if include_done else " WHERE status IN ('draft', 'approved', 'failed', 'exported', 'sending')")
         with self.lock:
             rows = self.db.execute(q + " ORDER BY coalesce(due, 9e18), id").fetchall()
         return [self._row(r) for r in rows]
@@ -122,6 +120,8 @@ class Social:
         post = self.get(pid)
         if not post:
             raise SocialError("нет поста №{}".format(pid))
+        if post["status"] == "sending":
+            raise SocialError("отправка уже началась")
         if post["status"] == "published":
             raise SocialError("пост уже опубликован — менять его здесь поздно")
         new = dict(post)
@@ -136,8 +136,11 @@ class Social:
             new["due"] = fields["due"]
         check_text(new["network"], new["text"], new["media"])
         changed = any(new[k] != post[k] for k in ("text", "title", "channel", "network", "media"))
+        changed = changed or (post["network"] != "telegram" and "due" in fields and fields["due"] != post["due"])
         status = "draft" if changed and post["status"] in ("approved", "exported", "failed") else post["status"]
         with self.lock:
+            if self.get(pid) != post:
+                raise SocialError("пост уже изменился")
             self.db.execute("UPDATE soc_posts SET network=?, channel=?, title=?, text=?, media=?, due=?, status=?, updated=? "
                             "WHERE id=?", (new["network"], new["channel"], new["title"], new["text"],
                                            json.dumps(new["media"], ensure_ascii=False), new["due"], status, time.time(), pid))
