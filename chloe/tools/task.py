@@ -25,14 +25,24 @@ def tool_mission(a):
             return ("Начинаю задание №{}: шаги пойдут по одному, между ними со мной можно говорить. Скажи пользователю коротко, "
                     "что начинаешь; шаги делать сейчас НЕ надо — я дам их по очереди.".format(m["id"]))
         if action == "report":
-            m = ms.missions.report(int(a.get("id") or 0), a.get("outcome"), a.get("result") or "", a.get("question") or "")
+            from ..verification import current
+
+            attempt = current.get()
+            if not attempt:
+                return "Не могу: отчёт принимается только во время шага."
+            reason = attempt.guard("mission", a)
+            if reason:
+                return "Не могу: " + reason
+            m = ms.missions.report(attempt.mid, a.get("outcome"), a.get("result") or "", a.get("question") or "",
+                                   attempt=attempt)
+            attempt.closed = True
             if m["status"] == "waiting":
                 return "Записала: задание ждёт ответа. Спроси пользователя: " + (m["question"] or "")
             if m["status"] == "blocked":
                 return ("Записала: шаг не вышел, задание остановлено. Скажи пользователю, что мешает, и предложи: повторить "
                         "(«продолжи задание»), пропустить шаг или отменить.")
             if m["status"] == "done":
-                return "Записала: это был последний шаг — задание готово. Подведи итог в двух-трёх фразах."
+                return ms.describe(m) + " Подведи итог и укажи пропуски."
             return ("Записала шаг. Следующий шаг начнётся сам, без разрешения пользователя: скажи итог этого шага одной-двумя "
                     "фразами и не спрашивай, переходить ли дальше.")
         if action in ("list", "status"):

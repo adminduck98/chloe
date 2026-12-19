@@ -713,10 +713,19 @@ def _bare_all(text):
 
 def run_tool(name, args):
     """Выполняет инструмент и показывает это в мозге. Возвращает (результат, исключение ли, неудача ли)."""
+    from ..verification import current
+
+    attempt = current.get()
+    if attempt:
+        reason = attempt.guard(name, args)
+        if reason:
+            return "Не могу: " + reason, False, True
     skill = SKILLS.get(name, ("Система",))[0]
     fails = state.setdefault("task_failed", {})   # неудачные шаги этой просьбы (сбрасывается в thinking.think)
     key = repeat_key(name, args)
     if fails.get(key, 0) >= MAX_SAME_FAIL:   # модель упёрлась: тот же шаг уже дважды не сработал — не тратим время
+        if attempt:
+            attempt.observe(name, args, True)
         brain.error(skill, "повтор неудачного шага")
         journal.add("brain", "Мышление", "Не повторяю неудачный шаг: " + name, {"tool": name, "args": args}, ok=False)
         return ("Не выполнено: этот же шаг ({}) с теми же параметрами уже дважды не сработал. Не повторяй его — "
@@ -768,6 +777,12 @@ def run_tool(name, args):
         out += (" Пользователь не подтвердил. Не делай этого и того же результата другими инструментами "
                 "(клавишами, мышью, другой командой) — сначала спроси его голосом.")
     failed = is_error or state["declined"] or (isinstance(out, str) and out.startswith(("Не найдено", "Отказано", "Не могу")))
+    if attempt:
+        failed = failed or bool(verdict) or (isinstance(out, str) and out.startswith(
+            ("Пользователь не разрешил", "Пользователь отклонил", "Пользователь отменил", "Ошибка:", "Не выполнено")))
+        if name == "run_command" and not str(out).startswith("Код 0\n"):
+            failed = True
+        attempt.observe(name, args, failed)
     if failed:
         brain.error(skill, out if isinstance(out, str) else "")
         if not state["declined"]:   # «нет» пользователя — не ошибка инструмента, его повтор и так запрещён

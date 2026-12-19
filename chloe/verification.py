@@ -1,0 +1,61 @@
+"""Проверки привязаны к одной попытке шага. Аргументы и содержимое файлов не сохраняются."""
+import hashlib
+import json
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Attempt:
+    mid: int
+    sid: int
+    started: float
+    audit: bool = False
+    closed: bool = False
+    checks: dict = field(default_factory=dict)
+    errors: dict = field(default_factory=dict)
+
+    def observe(self, name, args, failed):
+        if name == "mission":
+            return
+        checked = name in ("write_text_file", "create_folder", "run_command")
+        # Успех другой команды или запись другого файла не снимают прошлую ошибку.
+        payload = json.dumps(args, sort_keys=True, default=str).encode()
+        key = (name, hashlib.sha256(payload).digest())
+        if failed:
+            self.errors[key] = name
+        else:
+            self.errors.pop(key, None)
+            self.checks[name] = checked
+
+    def summary(self):
+        return ", ".join(sorted(k for k, ok in self.checks.items() if ok))
+
+    def guard(self, name, args):
+        if self.closed:
+            return "Шаг уже закрыт. Дальше ничего не выполняй."
+        report = name == "mission" and args.get("action") == "report"
+        if name == "mission" and not report and args.get("action") not in ("show", "list", "status"):
+            return "Во время шага нельзя менять план или запускать другие задания."
+        if self.audit and not report:
+            return "Сейчас разрешён только отчёт по шагу."
+        if report and args.get("id") != self.mid:
+            return "Неверный номер задания."
+        if report and args.get("outcome") == "done":
+            if self.errors:
+                return "Не подтверждено выполнение: " + ", ".join(sorted(set(self.errors.values()))) + ". Сообщи failed или need_user."
+            if not self.checks:
+                return "Нет успешных инструментов. Проверь результат или сообщи need_user."
+
+
+current = ContextVar("mission_attempt", default=None)
+
+
+@contextmanager
+def scope(attempt):
+    token = current.set(attempt)
+    try:
+        yield
+    finally:
+        current.reset(token)
