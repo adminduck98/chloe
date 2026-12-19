@@ -175,7 +175,7 @@ class Frames(unittest.TestCase):
         c = cairo.Context(surf)
         sc.render(c, t, cairo)
         surf.flush()
-        data = surf.get_data()
+        data = bytes(surf.get_data())
         return sum(data[i] for i in range(0, len(data), 16)) / (len(data) / 16)
 
     def test_flash_on_the_hit_and_every_moment_renders(self):

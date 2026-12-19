@@ -15,6 +15,9 @@ def _announce(rid, status, report):
 
 
 def tool_delegate(a):
+    from ..verification import current
+
+    attempt = current.get()
     agent = ag.find(a.get("agent"))
     task = (a.get("task") or "").strip()
     if not agent:
@@ -30,10 +33,14 @@ def tool_delegate(a):
             with ag.runs.lock:
                 if len(ag.runs.running()) + 2 > ag.MAX_PARALLEL:
                     return "Не могу: для пары нужны два свободных места."
-                first = ag.delegate(agent, task, announce=_announce)
-                other = ag.delegate(partner, second, announce=_announce)
+                first = ag.delegate(agent, task, announce=None if attempt else _announce, read_only=bool(attempt))
+                other = ag.delegate(partner, second, announce=None if attempt else _announce, read_only=bool(attempt))
+            if attempt:
+                attempt.wait_for("agents", first, other)
             return f"Параллельно запущены №{first} и №{other}. Дождись обоих отчётов перед выводами."
-        rid = ag.delegate(agent, task, announce=_announce)
+        rid = ag.delegate(agent, task, announce=None if attempt else _announce, read_only=bool(attempt))
+        if attempt:
+            attempt.wait_for("agents", rid)
     except ag.AgentError as e:
         return "Не могу: {}.".format(e)
     return ("Поручила {} (№{}): работает в фоне, когда закончит — расскажу. Можешь пока говорить со мной о другом."

@@ -592,12 +592,12 @@ def draw_caption(c, group, t, y, style=None):
     family, bold = st["caption"]
     size = 82 * st["size"]
     _set_font(c, family, bold, size)
-    full = c.text_extents(" ".join(w["w"].upper() for w in ws)).x_advance * 1.1
+    full = c.text_extents(" ".join(w["w"].upper() for w in ws))[4] * 1.1
     if full * 1.12 > SH.SIZE[0] * SH.SAFE_W:                             # не влезает — шрифт меньше (с запасом на «прыжок»)
         size = size * SH.SIZE[0] * SH.SAFE_W / (full * 1.12)
         _set_font(c, family, bold, size)
-    widths = [c.text_extents(w["w"].upper()).x_advance for w in ws]
-    space = c.text_extents(" ").x_advance * 1.4 + max(widths) * 0.07   # с запасом: текущее слово «подпрыгивает» на 12 %
+    widths = [c.text_extents(w["w"].upper())[4] for w in ws]
+    space = c.text_extents(" ")[4] * 1.4 + max(widths) * 0.07   # с запасом: текущее слово «подпрыгивает» на 12 %
     x = (SH.SIZE[0] - (sum(widths) + space * (len(ws) - 1))) / 2
     for w, wd in zip(ws, widths):
         now = w["s"] <= t < max(w["e"], w["s"] + 0.15)
@@ -622,7 +622,7 @@ def draw_hook(c, text, y, style=None, alpha=1.0, scale=1.0):
     acc = SH.accent_word(text)
     lines, cur = [], []
     for w in words:                                                   # перенос по ширине; предлог — к следующему слову
-        if cur and c.text_extents(" ".join(cur + [w])).x_advance > SH.SIZE[0] * SH.SAFE_W:
+        if cur and c.text_extents(" ".join(cur + [w]))[4] > SH.SIZE[0] * SH.SAFE_W:
             lines.append(cur)
             cur = []
         cur.append(w)
@@ -631,9 +631,9 @@ def draw_hook(c, text, y, style=None, alpha=1.0, scale=1.0):
     for i in range(len(lines) - 1):
         if len(lines[i]) > 1 and len(lines[i][-1]) <= 2:
             lines[i + 1].insert(0, lines[i].pop())
-    sp = c.text_extents(" ").x_advance * 1.2
+    sp = c.text_extents(" ")[4] * 1.2
     for n, line in enumerate(lines):
-        ws = [c.text_extents(w).x_advance for w in line]
+        ws = [c.text_extents(w)[4] for w in line]
         x = (SH.SIZE[0] - (sum(ws) + sp * (len(line) - 1))) / 2
         yy = y + size + n * size * 1.18
         for w, wd in zip(line, ws):

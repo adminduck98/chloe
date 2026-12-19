@@ -219,8 +219,8 @@ def title(c, w, h, text, k=1.0):
     c.identity_matrix()
     c.select_font_face("Noto Sans", 0, 1)
     c.set_font_size(h * 0.09)
-    ext = c.text_extents(text)
-    x, y = (w - ext.width) / 2 - ext.x_bearing, h / 2 - ext.height / 2 - ext.y_bearing
+    xb, yb, width, height, _, _ = c.text_extents(text)
+    x, y = (w - width) / 2 - xb, h / 2 - height / 2 - yb
     c.set_source_rgba(1, 1, 1, k)
     c.move_to(x, y)
     c.show_text(text)

@@ -243,6 +243,14 @@ class Missions:
         m = self.get(mid)
         if not m or m["status"] not in OPEN:
             raise MissionError("нет такого незаконченного задания")
+        attempt = _feed.get("attempt")
+        if self is missions and attempt and attempt.mid == mid and attempt.pending:
+            if attempt.pending[0] == "agents":
+                from .agents import stop
+
+                for rid in attempt.pending[1]:
+                    stop(rid)
+            attempt.closed = True
         self._set(mid, status="cancelled")
         return self.get(mid)
 
@@ -271,6 +279,10 @@ def plan_text(m):
 def describe(m, full=False):
     head = "Задание №{} «{}» — {}, сделано {} из {}.".format(m["id"], m["title"], STATUS.get(m["status"], m["status"]),
                                                           m["done_n"], len(m["steps"]))
+    attempt = _feed.get("attempt")
+    if attempt and attempt.mid == m["id"] and attempt.pending and m["status"] == "running":
+        kind, ids, _ = attempt.pending
+        head += (" Жду отчёты агентов " if kind == "agents" else " Жду медиа ") + ", ".join(f"№{i}" for i in ids) + "."
     if m["skipped_n"]:
         head += " Пропущено: {}.".format(m["skipped_n"])
     if m["status"] == "waiting" and m["question"]:
@@ -302,7 +314,7 @@ def step_request(m, step):
         parts.append("В прошлый раз на этом шаге: " + step["result"][:300])
     if m["answer"]:
         parts.append("Ответ пользователя: " + m["answer"][-600:])
-    parts.append("Сделай только этот шаг, по-настоящему, своими инструментами. Проверь результат инструментом. При ошибке не повторяй побочные действия. Потом обязательно вызови "
+    parts.append("Сделай только этот шаг, по-настоящему, своими инструментами. Проверь результат инструментом. При ошибке не повторяй побочные действия. Если запущена фоновая работа, закончи ответ и дождись проверки. Иначе обязательно вызови "
                  "mission(action=report, id={}, outcome=done|failed|need_user, result=что сделано и что нашлось, "
                  "question=что спросить у пользователя — только для need_user). Скажи итог шага в одну-две фразы.".format(m["id"]))
     return " ".join(parts)
@@ -337,12 +349,27 @@ def tick(now=None, say=None):
         attempt = _feed.get("attempt")
         if not attempt or not missions.is_current(attempt):
             attempt = Attempt(m["id"], running["id"], running["started"], audit=True)
+        evidence = ""
+        if attempt.pending:
+            from .background import poll
+
+            ok, evidence = poll(attempt, now)
+            if ok is None:
+                return None
+            attempt.pending = None
+            if not ok:
+                missions.report(m["id"], "failed", evidence, attempt=attempt)
+                if say:
+                    say(f"Задание №{m['id']} остановлено. " + evidence)
+                return None
         if not attempt.audit:
             attempt.audit = True
             _feed["pushed"] = now
             cmd = Typed("Задание №{}, шаг «{}». Нет отчёта. Не повторяй действия. Разрешён только "
                         "mission(action=report, id={}, outcome=done|failed|need_user, result=конкретный итог). "
                         "Если результат неизвестен, укажи need_user.".format(m["id"], running["title"], m["id"]))
+            if evidence:
+                cmd = Typed(str(cmd) + " " + evidence + " Сопоставь результат с целью шага. Если цель не достигнута, укажи failed.")
             cmd.attempt = attempt
             commands.put(cmd)
             return None

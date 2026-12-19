@@ -76,6 +76,10 @@ def _calendar_forget():
 def _youtube_status():
     from . import youtube_api as yt
 
+    from . import youtube_upload
+
+    if youtube_upload.connected():
+        return "ok", "загрузка по подтверждению" + (", статистика" if yt.connected() else "")
     if yt.connected():
         return "ok", "вход выполнен, только чтение: статистика и ролики"
     if yt.client():
@@ -220,9 +224,9 @@ REGISTRY = [
     Connector("google_calendar", "Google Calendar", "смотреть, добавлять и удалять события вашего календаря", {"calendar"},
               status=_calendar_status, check=_calendar_check, forget=_calendar_forget,
               connect_hint="«Хлоя, подключи календарь» — вход через Google в браузере", data="токен — ~/.config/chloe/google_token.json"),
-    Connector("youtube", "YouTube", "статистика вашего канала и списки роликов — только чтение", {"youtube"},
+    Connector("youtube", "YouTube", "статистика и отдельная загрузка с подтверждением", {"youtube"},
               status=_youtube_status, forget=_youtube_forget,
-              connect_hint="«Хлоя, подключи YouTube» — вход через Google в браузере", data="токен — ~/.config/chloe/youtube_token.json"),
+              connect_hint="«Хлоя, подключи YouTube» — вход через Google в браузере", data="токены в ~/.config/chloe/ — youtube_token.json и youtube_upload_token.json"),
     Connector("holyarrs", "HolyArrs", "медиасервер: фильмы, сериалы и музыка — загрузки, календарь, поиск, запросы", {"holyarrs"},
               status=_holyarrs_status, connect_hint="ключ API HolyArrs строкой HOLYARRS_KEY=… в ~/.config/chloe/keys.env",
               data="ключ — ~/.config/chloe/keys.env; сам сервер — ~/holyarrs"),

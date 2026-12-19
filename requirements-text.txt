@@ -1,0 +1,14 @@
+# Диалог и базовые инструменты без окна, микрофона и генерации видео
+anthropic
+google-genai
+openai
+httpx
+requests
+Pillow
+PyYAML
+Send2Trash
+pyperclip
+ddgs
+brotli>=1.2
+numpy
+beautifulsoup4

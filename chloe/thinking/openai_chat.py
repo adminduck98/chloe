@@ -149,7 +149,7 @@ def backups(model):
     strong = model == config.MODEL_STRONG and model != config.MODEL_FAST
     if model == getattr(config, "MODEL_EYES", None):
         strong = True   # глаза заменяет тот, кто тоже видит экран, — сильный, а не быстрый DeepSeek
-    providers = [config.PROVIDER] + [p for p in PROVIDERS if p != config.PROVIDER]
+    providers = [config.PROVIDER] + [p for p in PROVIDERS if p not in (config.PROVIDER, "ollama")]
     same_tier = [(config.STRONG_DEFAULT if strong else config.FAST_DEFAULT)[p] for p in providers if config.has_key(p)]
     other_tier = [(config.FAST_DEFAULT if strong else config.STRONG_DEFAULT)[p] for p in providers if config.has_key(p)]
     order = [model, config.MODEL_STRONG if strong else config.MODEL_FAST] + same_tier + other_tier

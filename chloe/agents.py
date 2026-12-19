@@ -106,12 +106,18 @@ class Runs:
             return [dict(r) for r in self.db.execute("SELECT * FROM agent_runs WHERE status = 'работает' ORDER BY id")]
 
 
-def run_agent(agent_id, task, chat=None, clients=None, tool_runner=None, stop=None):
+MISSION_READERS = {"read_text_file", "list_folder", "search_files", "web_search", "read_web_page", "ask_knowledge",
+                   "list_knowledge", "knowledge_map", "project_overview", "system_info", "system_state"}
+
+
+def run_agent(agent_id, task, chat=None, clients=None, tool_runner=None, stop=None, read_only=False):
     """Цикл агента. Возвращает (статус, отчёт, шагов, какие инструменты брал)."""
     from .thinking import openai_chat as oc
     from . import config
 
     a = AGENTS[agent_id]
+    if read_only:
+        a = dict(a, tools=a["tools"] & MISSION_READERS, brief=a["brief"] + " Только анализ и отчёт, без изменений.")
     chat = chat or oc.chat
     clients = clients if clients is not None else oc.make_clients()
     if tool_runner is None:
@@ -128,6 +134,8 @@ def run_agent(agent_id, task, chat=None, clients=None, tool_runner=None, stop=No
         if stop and stop.is_set():
             return "остановлен", "Остановлен по просьбе.", steps, used
         msg, _m = chat(clients, messages, model, tools=a["tools"], max_tokens=2000)
+        if stop and stop.is_set():
+            return "остановлен", "Остановлен по просьбе.", steps, used
         calls = msg.tool_calls or []
         messages.append(oc.as_history(msg))
         if not calls:

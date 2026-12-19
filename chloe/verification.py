@@ -1,6 +1,7 @@
 """Проверки привязаны к одной попытке шага. Аргументы и содержимое файлов не сохраняются."""
 import hashlib
 import json
+import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -17,10 +18,18 @@ class Attempt:
     checks: dict = field(default_factory=dict)
     errors: dict = field(default_factory=dict)
 
+    pending: tuple | None = None
+    sent_video: bool = False
+
+    def wait_for(self, kind, *ids):
+        self.pending = (kind, ids, time.time())
+
     def observe(self, name, args, failed):
         if name in ("mission", "delegate"):
             return
         checked = name in ("write_text_file", "create_folder", "run_command")
+        if name == "youtube" and args.get("action") == "send":
+            checked = self.sent_video
         # Успех другой команды или запись другого файла не снимают прошлую ошибку.
         payload = json.dumps(args, sort_keys=True, default=str).encode()
         key = (name, hashlib.sha256(payload).digest())
@@ -34,8 +43,10 @@ class Attempt:
         return ", ".join(sorted(k for k, ok in self.checks.items() if ok))
 
     def guard(self, name, args):
-        if name == "delegate":
-            return "Фоновая задача не подтверждает выполнение шага. Выполни шаг сама."
+        if self.sent_video and name == "youtube" and args.get("action") == "send":
+            return "Попытка отправки уже была. Проверь YouTube Studio, не отправляй повторно."
+        if self.pending:
+            return "Работа уже начата. Заверши ответ без вызовов. Проверка и запрос отчёта придут автоматически."
         if self.closed:
             return "Шаг уже закрыт. Дальше ничего не выполняй."
         report = name == "mission" and args.get("action") == "report"

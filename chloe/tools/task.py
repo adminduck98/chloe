@@ -68,8 +68,10 @@ def tool_mission(a):
         if action == "cancel":
             if not confirm("Отменить задание «{}»? Сделано {} из {} шагов.".format(m["title"], m["done_n"], len(m["steps"]))):
                 return "Не отменяю."
+            attempt = ms._feed.get("attempt")
+            has_media = attempt and attempt.mid == m["id"] and attempt.pending and attempt.pending[0] == "media"
             ms.missions.cancel(m["id"])
-            return "Задание №{} отменено.".format(m["id"])
+            return "Задание №{} отменено.".format(m["id"]) + (" Уже начатая обработка медиа продолжится." if has_media else "")
     except ms.MissionError as e:
         return "Не могу: {}.".format(e)
     return "Неизвестное действие: " + action

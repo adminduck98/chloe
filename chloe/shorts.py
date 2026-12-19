@@ -245,7 +245,7 @@ def wrap_words(c, words, max_w):
     lines, cur = [], []
     for wd in words:
         test = " ".join(cur + [wd])
-        if cur and c.text_extents(test).x_advance > max_w:
+        if cur and c.text_extents(test)[4] > max_w:
             lines.append(cur)
             cur = [wd]
         else:
@@ -266,9 +266,9 @@ def draw_text(c, text, y, size, accent=None, alpha=1.0, scale=1.0):
     lh = size * scale * 1.18
     for n, line in enumerate(lines):
         full = " ".join(line)
-        x = (W - c.text_extents(full).x_advance) / 2
+        x = (W - c.text_extents(full)[4]) / 2
         yy = y + size * scale + n * lh
-        sp = c.text_extents(" ").x_advance
+        sp = c.text_extents(" ")[4]
         for wd in line:
             c.move_to(x, yy)
             c.text_path(wd)
@@ -279,7 +279,7 @@ def draw_text(c, text, y, size, accent=None, alpha=1.0, scale=1.0):
             col = ACCENT if accent and wd.strip(".,!?…«»").lower() == accent.lower() else (1, 1, 1)
             c.set_source_rgba(*col, alpha)
             c.fill()
-            x += c.text_extents(wd).x_advance + sp
+            x += c.text_extents(wd)[4] + sp
     return len(lines) * lh
 
 
