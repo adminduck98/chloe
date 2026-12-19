@@ -414,13 +414,13 @@ TOOLS = [
      "input_schema": schema({"action": {"type": "string", "enum": ["audit", "journal", "check", "rules", "rule_add", "rule_remove", "rule_review"]},
                              "text": S, "source": S, "confidence": S, "scope": S, "id": {"type": "integer"}, "days": {"type": "integer"}})},
     {"name": "self_improve", "description": "Self-Improvement Lab: «разбери свои ошибки», «что у тебя не получается?», «стань лучше». "
-                                            "review — days: повторяющиеся ошибки из журнала с номерами; propose — number: разобрать проблему "
+                                            "stats — чему научилась, reset — сбросить опыт, auto_on/auto_off — включить или отключить авторазбор, learning_on/learning_off — обучение. review — days: повторяющиеся ошибки из журнала с номерами; propose — number: разобрать проблему "
                                             "(в фоне: сильная модель ищет причину и предлагает урок или правку кода; правка проверяется всеми "
                                             "тестами в песочнице, потом Chloe скажет итог); list — предложения; show — id: причина, урок, патч, "
                                             "проверка; apply — id: внедрить (спросит «да»; код — отдельным коммитом, без отправки на GitHub); "
                                             "reject — id; undo — id: отменить внедрённое. Защитный слой (права, безопасность, песочница, "
                                             "ключи, подтверждения) лаборатория не меняет никогда.",
-     "input_schema": schema({"action": {"type": "string", "enum": ["review", "propose", "list", "show", "apply", "reject", "undo"]},
+     "input_schema": schema({"action": {"type": "string", "enum": ["review", "propose", "list", "show", "apply", "reject", "undo", "stats", "reset", "auto_on", "auto_off", "learning_on", "learning_off"]},
                              "number": {"type": "integer"}, "id": {"type": "integer"}, "days": {"type": "integer"}})},
     {"name": "ui", "description": "Своё окно на компьютере. open/close/toggle window: terminal, files (path — какую папку показать), "
                                   "projects, inbox (входящие), show (окно «Показ» — что показывала последним), palette (поиск по функциям) — «открой терминал», «покажи Загрузки», "
@@ -716,6 +716,9 @@ def run_tool(name, args):
     """Выполняет инструмент и показывает это в мозге. Возвращает (результат, исключение ли, неудача ли)."""
     from ..verification import current
 
+    from .. import adaptive
+
+    args = adaptive.normalize_args(name, args)
     attempt = current.get()
     if attempt:
         reason = attempt.guard(name, args)
@@ -759,6 +762,8 @@ def run_tool(name, args):
             out, is_error = HANDLERS[name](args), False
         except Exception as e:
             out, is_error = "Ошибка: " + str(e), True
+            if name in HANDLERS and isinstance(e, (AttributeError, IndexError, TypeError, UnboundLocalError, ZeroDivisionError)):
+                improve.observe_fault(name, e)
     if not is_error and not (verdict and verdict[0] in ("block", "declined")):
         try:                                       # внешние данные с попыткой командовать ИИ — предупредить модель и записать
             from ..security import security
@@ -778,6 +783,9 @@ def run_tool(name, args):
         out += (" Пользователь не подтвердил. Не делай этого и того же результата другими инструментами "
                 "(клавишами, мышью, другой командой) — сначала спроси его голосом.")
     failed = is_error or state["declined"] or (isinstance(out, str) and out.startswith(("Не найдено", "Отказано", "Не могу")))
+    if not verdict and not state["declined"] and not str(out).startswith(("Пользователь", "Отказано")):
+        empty = isinstance(out, str) and out.startswith(("Ничего не найдено", "Это не папка", "Ошибка:", "Не выполнено"))
+        adaptive.observe(name, not failed and not empty and bool(out))
     if attempt:
         failed = failed or bool(verdict) or (isinstance(out, str) and out.startswith(
             ("Пользователь не разрешил", "Пользователь отклонил", "Пользователь отменил", "Ошибка:", "Не выполнено")))

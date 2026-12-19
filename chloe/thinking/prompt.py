@@ -137,5 +137,7 @@ def start_thinking(user_text):
         seen = (seen + "\n" + work) if seen else work
     from ..persona import response_style
 
-    before += response_style(user_text)
+    from ..adaptive import hint
+
+    before += response_style(user_text) + hint()
     return "{}[{}] {}{}{}".format(before, time.strftime("%H:%M"), user_text, recall, ("\n" + seen) if seen else "")

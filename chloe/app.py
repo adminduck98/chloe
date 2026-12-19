@@ -275,6 +275,13 @@ def assistant(args):
             if low in STOP_WORDS:
                 voice.say("Хорошо.")
                 continue
+            if not typed and not attempt:
+                from .adaptive import feedback
+
+                response = feedback(low)
+                if response:
+                    voice.say(response)
+                    continue
             scenario = None if attempt else match_trigger(command)
             if scenario:   # слово сценария: «работаем» — выполнить свой навык
                 print("[сценарий: {}]".format(scenario["name"]))
