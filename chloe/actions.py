@@ -25,27 +25,12 @@ def now_doing():
     except Exception:
         pass
     try:
-        from .tools.media import NAMES, jobs
+        from .tools.narrate import NAMES, jobs
 
         for i, j in sorted(jobs.items()):
             if j["state"] == "работаю":
                 out.append({"what": "{} «{}»{}".format(NAMES[j["kind"]][0], j["prompt"][:60], ", " + j["step"] if j.get("step") else ""),
                             "since": j["started"]})
-    except Exception:
-        pass
-    try:
-        from .agents import AGENTS, runs
-
-        for r in runs.running():
-            out.append({"what": "{} (агент №{}): {}".format(AGENTS.get(r["agent"], {}).get("name", r["agent"]), r["id"], r["task"][:70]),
-                        "since": r["started"]})
-    except Exception:
-        pass
-    try:
-        from .tools.improve import _running
-
-        if _running.is_set():
-            out.append({"what": "лаборатория разбирает ошибку", "since": None})
     except Exception:
         pass
     return out
@@ -61,32 +46,6 @@ def waiting():
             out.append({"kind": "question", "what": voice.pending["question"], "since": voice.pending["since"]})
     except Exception:
         pass
-    try:
-        from .lab import lab
-
-        for r in lab.items(50):
-            if r["status"] == "ready":
-                out.append({"kind": "lab", "id": r["id"], "what": "улучшение №{}: {}".format(r["id"], r["title"][:80]), "since": r["ts"]})
-    except Exception:
-        pass
-    try:
-        from .goals import goals
-
-        for x in goals.attention():
-            out.append({"kind": "goal", "id": x["goal"]["id"], "what": "цель «{}»: {}".format(x["goal"]["title"][:60], x["why"]),
-                        "since": x["goal"]["updated"]})
-    except Exception:
-        pass
-    try:
-        from .social import NETWORKS, social
-
-        for p in social.posts():
-            if p["due"] and p["status"] in ("draft", "approved"):
-                out.append({"kind": "post", "id": p["id"], "since": p["due"],
-                            "what": "пост №{} в {} — {}".format(p["id"], NETWORKS[p["network"]],
-                                                               "уйдёт сам" if p["status"] == "approved" else "не одобрен")})
-    except Exception:
-        pass
     return out
 
 
@@ -99,20 +58,6 @@ def upcoming(hours=24, now=None):
         for r in reminders.pending():
             if r["due"] - now <= hours * 3600:
                 out.append({"what": "напоминание: " + r["text"][:80], "at": r["due"]})
-    except Exception:
-        pass
-    try:
-        from .workflows import workflows
-
-        for w in workflows.upcoming(hours, now):
-            out.append({"what": "автоматизация «{}»".format(w["name"]), "at": w["next_run"]})
-    except Exception:
-        pass
-    try:
-        from .finance import finance
-
-        for r in finance.due(1):
-            out.append({"what": "списание: {} {}".format(r["name"], r["amount"]), "at": None})
     except Exception:
         pass
     return out
@@ -161,23 +106,6 @@ def overview(now=None):
             "upcoming": upcoming(now=now), "today": steps,
             "counts": {"steps": len(tools), "ok": sum(1 for s in tools if s["ok"]), "errors": sum(1 for s in steps if s["error"]),
                        "asked": sum(1 for s in steps if s["kind"] == "confirm")},
-            "undo": undoable(), "workflows": flows(), "proactive": tips()}
+            "undo": undoable()}
 
 
-def tips():
-    try:
-        from . import proactive
-
-        return {"mode": proactive.mode(), "modes": proactive.MODES, "tips": proactive.collect()[:8]}
-    except Exception:
-        return {"mode": "suggest", "modes": {}, "tips": []}
-
-
-def flows():
-    try:
-        from .workflows import workflows
-
-        return [{"id": w["id"], "name": w["name"], "when": w["when"], "enabled": bool(w["enabled"]), "next": w["next_run"],
-                 "last": w["last_run"], "runs": w["runs"], "instruction": w["instruction"][:200]} for w in workflows.all()]
-    except Exception:
-        return []

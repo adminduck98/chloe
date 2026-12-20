@@ -103,12 +103,6 @@ class Eyes(unittest.TestCase):
             r.after_step(failed=False)
         self.assertEqual(r.model, "claude-sonnet-5-5")
 
-    def test_eyes_backup_also_sees(self):
-        mock.patch.object(config, "ANTHROPIC_KEY", "x").start()
-        mock.patch.object(config, "DEEPSEEK_KEY", "y").start()
-        mock.patch.object(config, "QWEN_KEY", None).start()
-        self.assertEqual(oc.backups("claude-haiku-5-5")[:2], ["claude-haiku-5-5", "claude-sonnet-5-5"])
-
     def test_no_eyes_without_claude(self):
         mock.patch.object(config, "MODEL_EYES", None).start()
         self.assertEqual(Route("что у меня на экране").model, "claude-sonnet-5-5")
@@ -157,23 +151,6 @@ class Usage(unittest.TestCase):
         saturday = monday_7utc + 5 * 86400
         self.assertAlmostEqual(usage.cost("deepseek-flash", 1_000_000, 0, 0, 0, now=monday_7utc), 0.30)
         self.assertAlmostEqual(usage.cost("deepseek-flash", 1_000_000, 0, 0, 0, now=saturday), 0.15)
-
-
-class ClaudeThinkingBlocks(unittest.TestCase):
-    def test_thinking_blocks_are_not_replayed(self):
-        """Блоки раздумий привязаны к точной истории; история укорачивается — с ними Claude отвечал 400,
-        а Хлоя стирала весь разговор."""
-        from chloe.thinking.claude_bridge import to_claude
-
-        history = [{"role": "user", "content": "открой ютуб"},
-                   {"role": "assistant", "content": "Открываю.", "_anthropic": [
-                       {"type": "thinking", "thinking": "", "signature": "abc"},
-                       {"type": "text", "text": "Открываю."},
-                       {"type": "tool_use", "id": "toolu_1", "name": "open_url", "input": {"url": "https://youtube.com"}}]},
-                   {"role": "tool", "tool_call_id": "toolu_1", "content": "Открыто."}]
-        _, msgs = to_claude(history)
-        types = [b["type"] for b in msgs[1]["content"]]
-        self.assertEqual(types, ["text", "tool_use"])
 
 
 if __name__ == "__main__":

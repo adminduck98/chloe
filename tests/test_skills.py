@@ -36,7 +36,7 @@ class Skills(unittest.TestCase):
         self.assertEqual(s["description"], "Работа с PDF: склеить, разделить, достать текст.")
         prompt = system_prompt()
         self.assertIn("- pdf: Работа с PDF", prompt)
-        self.assertIn("- morning-brief: Утренняя сводка", prompt)   # встроенный навык из папки проекта
+        self.assertIn("- pc-control: Полное управление", prompt)   # встроенный навык из папки проекта
         self.assertNotIn("Запусти scripts/merge.py", prompt)       # полная инструкция — только по запросу
 
     def test_use_skill_gives_body_files_and_path(self):

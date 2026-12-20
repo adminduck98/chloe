@@ -126,11 +126,6 @@ def start_thinking(user_text):
     work = ""
     try:
         work = vision.focus()     # над чем работает: проект, программа, файл, сколько минут
-        from ..missions import missions, describe
-
-        m = next((x for x in missions.all() if x["status"] in ("running", "waiting", "blocked", "paused")), None)
-        if m and not user_text.startswith("Задание №"):
-            work += ("\n" if work else "") + "[Незаконченное: " + describe(m) + "]"
     except Exception:
         pass
     if work:

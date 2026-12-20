@@ -11,7 +11,7 @@ from chloe.app import Api
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UI = ROOT / "chloe" / "ui"
 PAGE = (UI / "chloe-mind.html").read_text(encoding="utf-8")
-REMOTE = (UI / "remote.js").read_text(encoding="utf-8") + "\n" + (UI / "workbench.js").read_text(encoding="utf-8")   # мини-окна, палитра, лента
+REMOTE = (UI / "workbench.js").read_text(encoding="utf-8")   # мини-окна, палитра, лента (телефон-пульт remote.js убран)
 PY = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "chloe").rglob("*.py"))
 SCRIPTS = "\n".join(re.findall(r"<script(?![^>]*src)[^>]*>(.*?)</script>", PAGE, re.S)) + "\n" + REMOTE
 

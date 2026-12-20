@@ -73,34 +73,6 @@ def _calendar_forget():
     return "доступ к календарю отозван у Google, токен удалён" if gc.sign_out() else "календарь и так не был подключён"
 
 
-def _youtube_status():
-    from . import youtube_api as yt
-
-    if yt.connected():
-        return "ok", "вход выполнен, только чтение: статистика и ролики"
-    if yt.client():
-        return "off", "клиент Google есть; включите YouTube Data API v3 и YouTube Analytics API в проекте — «подключи YouTube»"
-    return "off", "нет OAuth-клиента Google"
-
-
-def _youtube_forget():
-    from . import youtube_api as yt
-
-    return "доступ к YouTube отозван у Google, токен удалён" if yt.sign_out() else "YouTube и так не был подключён"
-
-
-def _holyarrs_status():
-    from . import holyarrs as ha
-
-    if not ha.configured():
-        return "off", "нет ключа — HolyArrs → Settings → API, строка HOLYARRS_KEY=… в keys.env"
-    try:
-        ha.health()
-        return "ok", "подключено: {}".format(ha.creds()[0])
-    except ha.HolyArrsError as e:
-        return "fail", str(e)
-
-
 def _tg_status():
     from .telegram import telegram
 
@@ -133,29 +105,8 @@ def _tg_forget():
     return "вышла из Telegram, вход стёрт ({})".format(", ".join(gone) or "файлов не было")
 
 
-def _phone_status():
-    if not shutil.which("adb"):
-        return "off", "adb не установлен"
-    out = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=3).stdout
-    ready = [l.split()[0] for l in out.splitlines()[1:] if l.strip().endswith("device")]
-    return ("ok", "подключён ({})".format(", ".join(ready))) if ready else ("off", "не подключён (кабель или «Отладка по Wi-Fi»)")
 
 
-def _phone_check():
-    from .system_state import ping_phone
-
-    x = ping_phone()
-    return x["level"], x["detail"]
-
-
-def _qwen_status():
-    if not config.QWEN_KEY:
-        return "off", "нет ключа"
-    from . import qwen_plan
-
-    if qwen_plan.exhausted():
-        return "fail", "кредиты Token Plan закончились — отвечаю запасной моделью"
-    return "ok", "ключ есть ({})".format("Token Plan" if config.QWEN_KEY.startswith("sk-sp-") else "оплата по факту")
 
 
 def _brain_check(name):
@@ -173,21 +124,8 @@ def _key_status(key, label):
     return lambda: ("ok", "ключ есть") if getattr(config, key) else ("off", "нет ключа {}".format(label))
 
 
-def _bl_status():
-    if not shutil.which("bl"):
-        return "off", "Bailian CLI не установлен"
-    out = subprocess.run(["bl", "auth", "status"], capture_output=True, text=True, timeout=10).stdout
-    return ("ok", "вход в консоль Alibaba выполнен") if "Console gateway:  config" in out or "Console gateway: config" in out \
-        else ("off", "вход не выполнен — bl auth login --console --console-site international")
-
-
-def _bl_forget():
-    r = subprocess.run(["bl", "auth", "logout", "--console"], capture_output=True, text=True, timeout=20)
-    return "вышла из консоли Alibaba в Bailian CLI" if r.returncode == 0 else "не получилось: " + (r.stderr or r.stdout).strip()[:120]
-
-
 def _voice_status():
-    return "ok", {"edge": "Светлана (Microsoft, онлайн)", "piper": "Ирина (офлайн)", "qwen": "голос Qwen"}.get(config.TTS, config.TTS)
+    return "ok", {"edge": "Светлана (Microsoft, онлайн)", "piper": "Ирина (офлайн)"}.get(config.TTS, config.TTS)
 
 
 def _voice_check():
@@ -195,18 +133,6 @@ def _voice_check():
 
     x = ping_voice()
     return x["level"], x["detail"]
-
-
-def _ha_status():
-    from .home import status_text
-
-    return status_text()
-
-
-def _remote_status():
-    from .config import DATA
-
-    return ("ok", "телефон-пульт в домашней Wi-Fi (по коду)") if (DATA / "remote").exists() else ("off", "не настроен")
 
 
 def _internet_check():
@@ -220,45 +146,23 @@ REGISTRY = [
     Connector("google_calendar", "Google Calendar", "смотреть, добавлять и удалять события вашего календаря", {"calendar"},
               status=_calendar_status, check=_calendar_check, forget=_calendar_forget,
               connect_hint="«Хлоя, подключи календарь» — вход через Google в браузере", data="токен — ~/.config/chloe/google_token.json"),
-    Connector("youtube", "YouTube", "статистика вашего канала и списки роликов — только чтение", {"youtube"},
-              status=_youtube_status, forget=_youtube_forget,
-              connect_hint="«Хлоя, подключи YouTube» — вход через Google в браузере", data="токен — ~/.config/chloe/youtube_token.json"),
-    Connector("holyarrs", "HolyArrs", "медиасервер: фильмы, сериалы и музыка — загрузки, календарь, поиск, запросы", {"holyarrs"},
-              status=_holyarrs_status, connect_hint="ключ API HolyArrs строкой HOLYARRS_KEY=… в ~/.config/chloe/keys.env",
-              data="ключ — ~/.config/chloe/keys.env; сам сервер — ~/holyarrs"),
-    Connector("telegram", "Telegram", "читать чаты и отправлять сообщения от вашего имени, публиковать в ваши каналы",
-              {"tg_read", "tg_unread", "tg_send", "social"}, status=_tg_status, check=_tg_check, forget=_tg_forget,
+    Connector("telegram", "Telegram", "читать чаты и отправлять сообщения от вашего имени",
+              {"tg_read", "tg_unread", "tg_send"}, status=_tg_status, check=_tg_check, forget=_tg_forget,
               connect_hint="python run.py --login-telegram", data="сессия — ~/.chloe/telegram.session"),
-    Connector("phone", "Телефон Android", "экран, нажатия, приложения, ссылки и текст на телефоне (adb)", {"phone"},
-              status=_phone_status, check=_phone_check, connect_hint="кабель или «Отладка по Wi-Fi»"),
-    Connector("internet", "Интернет", "поиск, страницы, новости, мир, погода, скачивание, YouTube",
-              {"web_search", "read_web_page", "show", "news", "world", "weather", "download_file", "play_youtube", "open_url", "morning_brief"},
+    Connector("internet", "Интернет", "поиск, страницы, погода, скачивание, YouTube",
+              {"web_search", "read_web_page", "show", "weather", "download_file", "play_youtube", "open_url"},
               check=_internet_check),
-    Connector("qwen_media", "Qwen: картинки, видео, ролики", "рисовать, делать видео и ролики (кредиты Token Plan)",
-              {"create_media", "make_film"}, status=_qwen_status),
-    Connector("bailian_cli", "Bailian CLI (консоль Alibaba)", "точный остаток кредитов Qwen", {"qwen_credits"},
-              status=_bl_status, forget=_bl_forget, connect_hint="bl auth login --console --console-site international",
-              data="вход — ~/.bailian/config.json"),
-    Connector("remote", "Телефон-пульт", "говорить с Хлоей и смотреть её мозг с телефона в домашней Wi-Fi", set(),
-              status=_remote_status, connect_hint="окно Хлои → «Телефон» → QR-код"),
-    Connector("qwen", "Мозг Qwen", "основной быстрый мозг, голос и слух Qwen", kind=CORE, status=_qwen_status, check=_brain_check("Qwen")),
-    Connector("claude", "Мозг Claude", "сильный мозг для сложных задач и экрана", kind=CORE,
-              status=_key_status("ANTHROPIC_KEY", "ANTHROPIC_API_KEY"), check=_brain_check("Claude")),
-    Connector("deepseek", "Мозг DeepSeek", "запасной мозг", kind=CORE, status=_key_status("DEEPSEEK_KEY", "DEEPSEEK_API_KEY"),
+    Connector("gemini", "Мозг Gemini", "основной мозг: думает и видит экран", kind=CORE,
+              status=_key_status("GEMINI_KEY", "GEMINI_API_KEY"), check=_brain_check("Gemini")),
+    Connector("deepseek", "Мозг DeepSeek", "запасной мозг: отвечает, когда Gemini недоступен", kind=CORE, status=_key_status("DEEPSEEK_KEY", "DEEPSEEK_API_KEY"),
               check=_brain_check("DeepSeek")),
     Connector("voice", "Голос", "как Хлоя говорит", kind=CORE, status=_voice_status, check=_voice_check),
-    Connector("home_assistant", "Home Assistant", "умный дом и офис: комнаты, свет, климат, датчики, сцены (важное — с вопросом)",
-              {"home"}, status=_ha_status, connect_hint="HA_URL и HA_TOKEN (долгосрочный токен) в ~/.config/chloe/keys.env",
-              data="токен — ~/.config/chloe/keys.env"),
-    Connector("glasses", "Rokid Glasses", "умные очки: экран перед глазами, камера, голос — через Android-приложение на телефоне "
-              "(Rokid CXR-M SDK)", kind="planned"),
 ]
 BY_ID = {c.id: c for c in REGISTRY}
 ALIASES = {"календарь": "google_calendar", "гугл календарь": "google_calendar", "calendar": "google_calendar",
-           "ютуб": "youtube", "holyarrs": "holyarrs", "медиатека": "holyarrs", "фильмы": "holyarrs", "youtube": "youtube", "канал": "youtube",
-           "телеграм": "telegram", "телеграмм": "telegram", "телефон": "phone", "андроид": "phone", "интернет": "internet",
-           "сеть": "internet", "картинки": "qwen_media", "видео": "qwen_media", "bailian": "bailian_cli", "бэйлянь": "bailian_cli",
-           "пульт": "remote", "умный дом": "home_assistant", "очки": "glasses"}
+           "телеграм": "telegram", "телеграмм": "telegram", "интернет": "internet",
+           "сеть": "internet",
+           }
 
 
 def find(name):

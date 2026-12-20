@@ -11,7 +11,7 @@ import time
 
 from . import config
 from .brain import brain
-from . import remote, skillbook, snapshots
+from . import skillbook, snapshots
 from .changes import changes
 from .ears import START_ONLY, ears, has_wake, is_wake_word
 from .ears import install as ears_install
@@ -19,8 +19,6 @@ from .config import ACTIVE_WINDOW, BRAIN_FILE, DATA, EXIT_WORDS, STOP_WORDS, UI_
 from .journal import journal
 from .learning import match_trigger
 from .reminders import watcher as reminder_watcher
-from . import sleep
-from .sleep import start as sleep_watcher
 from .memory import forget_memory, memory, rewrite_memory
 from .settings import settings
 from .signals import Typed, busy, commands, heard_q, interrupt, is_stop, seen_text, state
@@ -60,39 +58,6 @@ def work_mode_phrase(low):
     return None
 
 
-def startup_notices():
-    """При включении — о пакете Qwen: исчерпан или подходит к концу (это не задачи, поэтому всегда)."""
-    try:
-        from . import config, qwen_plan
-
-        if not config.QWEN_KEY:
-            return ""
-        if qwen_plan.exhausted():
-            return " Кредиты Qwen закончились — пока отвечаю через запасную модель."
-        w = qwen_plan.warning(qwen_plan.from_cli(timeout=8))
-        return " " + w if w else ""
-    except Exception:
-        return ""
-
-
-def payment_notice(today=None):
-    """При включении, раз в день — что спишется сегодня или завтра (утренняя сводка говорит об этом сама)."""
-    try:
-        import datetime
-
-        from .finance import finance, upcoming_text
-
-        today = today or datetime.date.today()
-        if settings.get("pay_notice_day") == today.isoformat():
-            return ""
-        text = upcoming_text(finance.due(1, today), today)
-        if text:
-            settings.set("pay_notice_day", today.isoformat())
-        return " " + text if text else ""
-    except Exception:
-        return ""
-
-
 def startup_reminder():
     """При включении — важные задачи проектов (приоритет «важно», не сделаны).
     Только после «приступаем к работе»: пока пользователь этого не сказал, Хлоя о задачах молчит."""
@@ -116,45 +81,23 @@ def startup_reminder():
 
 def assistant(args):
     if not config.has_key():
-        voice.say("Не задан ключ: нужен DASHSCOPE_API_KEY (Qwen), DEEPSEEK_API_KEY, GEMINI_API_KEY или ANTHROPIC_API_KEY "
+        voice.say("Не задан ключ: нужен GEMINI_API_KEY или DEEPSEEK_API_KEY "
                   "в файле ~/.config/chloe/keys.env. Я не могу думать без него.")
         return
     print("[мозг: {} · быстрый {} · сильный {}]".format(config.PROVIDER, config.MODEL_FAST, config.MODEL_STRONG))
     client = make_client()
     messages = []
     from .greeting import greeting
-    from .tools.news import morning_due
-
-    if morning_due():   # первый запуск утром и сводка включена — сразу расскажет: погода, дела, новости
-        voice.say(greeting(brief=True) + startup_notices())
-        commands.put(Typed("Утренняя сводка", "local"))
-    else:
-        voice.say(greeting() + startup_notices() + payment_notice() + startup_reminder())
+    voice.say(greeting() + startup_reminder())
     state["listen_until"] = time.time() + ACTIVE_WINDOW
     if voice.enabled and not args.text:
         threading.Thread(target=recorder, daemon=True, name="recorder").start()
         threading.Thread(target=listener, daemon=True, name="listener").start()
-    from . import mediapause, voiceprint
-
-    if voiceprint.MODE != "name" and not voiceprint.MODEL.exists():   # узнавание голоса: модель — один раз, в фоне
-        threading.Thread(target=voiceprint.install, daemon=True, name="voiceprint-install").start()
+    from . import mediapause
 
     def announce(text):   # важное само по себе (напоминание, готово, новость): музыка и видео — на паузу, потом сказать
         mediapause.announce(voice.say, text)
     threading.Thread(target=reminder_watcher, args=(announce,), daemon=True, name="reminders").start()
-    from .tools import social as social_tool
-
-    social_tool.start(announce)   # запланированные посты: одобренные — в канал, остальные — напоминание и пакет
-    from . import workflows as wf
-
-    wf.start()                     # автоматизации: по расписанию и по событиям — как обычные просьбы, со всеми проверками
-    from . import missions, proactive
-
-    proactive.start(announce)     # подсказки: в режиме «Сама предлагает» — иногда вслух, по правилам
-    from . import holyarrs
-
-    holyarrs.start(announce)      # HolyArrs: запрошенное скачалось — сказать один раз (не ночью, не посреди разговора)
-    missions.start(announce)      # задания: шаги по одному, когда Chloe свободна; прерванные — по слову «продолжи задание»
     from .voice import warm_phrases
 
     threading.Thread(target=warm_phrases, daemon=True, name="voice-phrases").start()   # «Да?» — сразу, без сервера
@@ -162,13 +105,8 @@ def assistant(args):
         from .system_state import profile_loop
 
         threading.Thread(target=profile_loop, daemon=True, name="profile").start()
-    from . import visual as visual_mem
-
-    visual_mem.start()             # визуальная память: новые скриншоты и картинки — описание и поиск
     vision.on_window = lambda title, private: brain.js("chloeSee", "" if private else title[:80], bool(private), vision.enabled)
     vision.start()   # постоянное зрение: глаза смотрят на экран в фоне
-    sleep.namer = lambda prompt: ask_short(client, prompt)   # названия тем во сне
-    sleep_watcher()   # ночью, в тишине — уборка памяти
 
     idle = {"sent": False}
 
@@ -203,7 +141,7 @@ def assistant(args):
                     continue
                 state["where"] = "local"        # сказано в микрофон компьютера — компьютер и отвечает
                 # окно «без Хлоя» проверяем по началу речи, а не по концу распознавания и дослушивания:
-                # Qwen думает до 4,5 с, музыка и длинная речь — дольше; начатое в окне — сказано ей
+                # музыка и длинная речь — дольше; начатое в окне — сказано ей
                 began = min(getattr(heard, "started", None) or time.time(), time.time())
                 heard = finish_speech(heard)
                 command, woke = strip_wake(heard)
@@ -345,16 +283,6 @@ class Api:
         ok, message = changes.undo(int(cid), by="окно")
         return {"ok": ok, "message": message}
 
-    def country_show(self, name):
-        """Глобус: нажали на страну — её свежие новости и их разбор в окне «Показ»."""
-        from . import showcase
-
-        try:
-            shown = showcase.country(str(name))
-        except Exception as e:
-            return {"error": "Не получилось: {}".format(e), "title": str(name)}
-        showcase.remember(shown)
-        return shown
 
     def show_open(self, url):
         """Окно «Показ»: открыть страницу в браузере — только ту, что сейчас была показана."""
@@ -495,12 +423,9 @@ class Api:
         journal.add("brain", "Доступ", "Private Vault: убрана папка " + str(path), {"vault_remove": str(path)})
         return self.permissions_get()
 
-    # телефон-пульт: ссылка с кодом и QR-код (только в окне на компьютере, телефону этот метод не доступен)
+    # телефон-пульт убран из этой сборки (не работал на Windows)
     def phone_link(self):
-        if not remote.ENABLED:
-            return {"error": "Телефон выключен (CHLOE_PHONE=off)."}
-        url = remote.link()
-        return {"url": url, "svg": remote.qr_svg(url), "ip": remote.lan_ip(), "port": remote.PORT}
+        return {"error": "Телефон-пульт в этой сборке выключен."}
 
     # город пользователя: для погоды
     # ядро в окне: состояние всей системы одним запросом — модели, зрение, память, навыки, напоминания, расход
@@ -513,6 +438,7 @@ class Api:
         return {
             "provider": config.PROVIDER,
             "fast": config.MODEL_FAST, "strong": config.MODEL_STRONG, "eyes": getattr(config, "MODEL_EYES", None),
+            "backup": config.STRONG_DEFAULT["deepseek"] if config.PROVIDER == "gemini" and config.DEEPSEEK_KEY else None,
             "models": list(dict.fromkeys(models)),
             "vision": {"on": vision.enabled, "title": "" if vision.private else vision.title[:80], "private": vision.private},
             "memory": len(memory.items),
@@ -524,48 +450,6 @@ class Api:
         }
 
     # связи и история: граф знаний для панели «Связи»
-    def graph_overview(self):
-        from .graph import graph
-
-        nodes, edges = graph.build()
-        deg = {}
-        for e in edges:
-            if e["kind"] != "project":
-                deg[e["a"]] = deg.get(e["a"], 0) + 1
-                deg[e["b"]] = deg.get(e["b"], 0) + 1
-        hubs = sorted((n for n in nodes.values() if n["type"] != "project"), key=lambda n: -deg.get(n["id"], 0))[:14]
-        slim = lambda n: {"id": n["id"], "type": n["type"], "title": n["title"], "links": deg.get(n["id"], 0)}   # noqa: E731
-        return {"stats": graph.stats(), "projects": [slim(n) for n in nodes.values() if n["type"] == "project"],
-                "hubs": [slim(n) for n in hubs if deg.get(n["id"])]}
-
-    def graph_node(self, node_id):
-        from .graph import graph
-
-        nodes, _ = graph.build()
-        n = nodes.get(str(node_id))
-        if not n:
-            return None
-        keep = ("id", "type", "title", "text", "ts", "project", "status", "path", "zone")
-        return {"node": {k: n.get(k) for k in keep},
-                "near": [{"id": x["node"]["id"], "type": x["node"]["type"], "title": x["node"]["title"], "kind": x["kind"],
-                          "why": x["why"]} for x in graph.neighbors(n["id"])[:60]]}
-
-    def graph_search(self, query):
-        from .graph import graph
-
-        return [{"id": n["id"], "type": n["type"], "title": n["title"]} for n in graph.find(str(query), 12)]
-
-    def graph_timeline(self, node_id="", days=0):
-        from .graph import graph
-
-        ev = graph.timeline(query=str(node_id) or None, days=int(days) or None, limit=120)
-        return [{"ts": e["ts"], "what": e["what"], "id": e["node"]["id"], "type": e["node"]["type"], "title": e["node"]["title"]} for e in ev]
-
-    def graph_unlink(self, a, b):
-        from .graph import graph
-
-        return graph.unlink(str(a), str(b))
-
     # подключения: реестр, проверка, выключить/включить, забыть
     def connectors_get(self, deep=False):
         from . import connectors
@@ -583,71 +467,7 @@ class Api:
         c = connectors.BY_ID.get(str(cid))
         return c.forget() if c and c.can_forget else "нечего забывать"
 
-    # большие цели
-    def goals_list(self):
-        from .goals import goals
-
-        goals.sync_tasks()
-        return goals.all()
-
-    def goal_step_set(self, sid, status):
-        from .goals import goals
-
-        return goals.set_step(int(sid), str(status))
-
     # визуальная память: галерея и поиск
-    def visual_search(self, query="", limit=40):
-        import base64 as b64
-
-        from . import visual as vm
-
-        out = []
-        for r in vm.visual.search(str(query or ""), limit=int(limit or 40)):
-            full = vm.visual.get(r["id"], thumb=True)
-            out.append(dict(r, thumb="data:image/jpeg;base64," + b64.standard_b64encode(full["thumb"]).decode() if full and full["thumb"] else "",
-                            source_name=vm.SOURCES.get(r["source"], r["source"])))
-        return {"items": out, "stats": vm.visual.stats()}
-
-    def visual_open(self, vid):
-        from . import visual as vm
-        from .tools.pics import open_item
-
-        item = vm.visual.get(int(vid))
-        return open_item(item) if item else None
-
-    def visual_forget(self, vid):
-        from . import visual as vm
-
-        return vm.visual.forget(int(vid))
-
-    # подсказки
-    def proactive_get(self):
-        from . import proactive
-
-        return {"mode": proactive.mode(), "modes": proactive.MODES, "tips": proactive.collect()}
-
-    def proactive_set_mode(self, m):
-        from . import proactive
-
-        return proactive.set_mode(str(m))
-
-    def proactive_dismiss(self, key):
-        from . import proactive
-
-        proactive.snooze(str(key))
-        return True
-
-    # автоматизации
-    def workflows_list(self):
-        from .workflows import workflows
-
-        return {"items": workflows.all(), "runs": workflows.runs(limit=30)}
-
-    def workflow_enable(self, wid, on):
-        from .workflows import workflows
-
-        return workflows.set_enabled(int(wid), bool(on))
-
     # Action Center и безопасный режим
     def action_center(self):
         from . import actions
@@ -663,18 +483,6 @@ class Api:
         """Ответ на вопрос «да/нет» кнопкой в окне — как будто сказан голосом."""
         commands.put(Typed("да" if yes else "нет", "local"))
         return True
-
-    # мир: события для глобуса, рынки, киберугрозы
-    def world_get(self, fresh=False):
-        from . import world
-
-        return world.picture(fresh=bool(fresh))
-
-    def world_source(self, name, on):
-        from . import world
-
-        world.set_source(str(name), bool(on))
-        return world.picture()
 
     # самочувствие: быстрая проверка без сети (каждые полминуты) или глубокая — настоящими запросами (кнопка)
     def system_health(self, deep=False):
@@ -836,8 +644,6 @@ def main():
     parser.add_argument("--restore", nargs="?", const="", metavar="ДЕНЬ",
                         help="вернуть мозг и память из копии (без дня — список копий) и выйти")
     parser.add_argument("--new-phone-key", action="store_true", help="новый код для телефона (старые телефоны отключатся) и выйти")
-    parser.add_argument("--install-gigaam", action="store_true",
-                        help="скачать слух GigaAM-v3 (~225 МБ): русская речь в текст на компьютере, без интернета и оплаты")
     parser.add_argument("--install-ears", action="store_true",
                         help="скачать офлайн-слух Vosk для слова «Хлоя» (~45 МБ) и выйти")
     parser.add_argument("--login-telegram", action="store_true",
@@ -868,17 +674,11 @@ def main():
             print("Вернула:", ", ".join(snapshots.restore(args.restore)), "— текущие сохранены как «перед-восстановлением».")
         return
     if args.new_phone_key:
-        remote.new_key()
-        print("Новый код создан: откройте в окне Chloe кнопку «Телефон» и отсканируйте QR-код заново.")
+        print("Телефон-пульт в этой сборке выключен.")
         return
     if args.add_skill:
         names = skillbook.add(args.add_skill)
         print("Добавлены навыки ({}): {}. Chloe увидит их при следующей просьбе.".format(len(names), ", ".join(names)))
-        return
-    if args.install_gigaam:
-        from .gigaam import install as gigaam_install
-
-        gigaam_install()
         return
     if args.install_ears:
         ears_install()
@@ -900,7 +700,6 @@ def main():
 
     snapshots.daily()   # копия мозга и памяти за сегодня
     api = Api()
-    remote.start(api)   # телефон-пульт (в той же Wi-Fi сети); работает и без окна на компьютере
 
     if args.no_window:
         assistant(args)
@@ -949,7 +748,7 @@ def main():
 
     watching, dropping = [], []
     window = webview.create_window("Chloe", serve_ui(), js_api=api, width=520, height=900,
-                                   background_color="#04101a", fullscreen=args.fullscreen)
+                                   background_color="#C9C9C9", fullscreen=args.fullscreen)
     brain.window = window
     window.events.loaded += on_loaded
     window.events.before_load += brain.pause   # перезагрузка окна (после «забудь») — события ждут, а не теряются
@@ -959,7 +758,9 @@ def main():
     def on_signal(sig, _frame):   # кто-то завершил Chloe снаружи — пусть в журнале будет видно (14.11.2026: исчезала молча)
         print("[Chloe завершают снаружи: сигнал {}]".format(signal.Signals(sig).name), flush=True)
         os._exit(0)
-    for sig in (signal.SIGTERM, signal.SIGHUP):
+    for sig in (signal.SIGTERM, getattr(signal, "SIGHUP", None)):   # SIGHUP нет в Windows
+        if sig is None:
+            continue
         try:
             signal.signal(sig, on_signal)
         except (ValueError, OSError):

@@ -33,8 +33,7 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 # терминал, открытый до смены ключа, не подсунет устаревший. Chloe этот файл не читает и не показывает.
 KEYS_DIR = HOME / ".config" / "chloe"
 KEYS_FILE = KEYS_DIR / "keys.env"
-KEY_NAMES = ("DASHSCOPE_API_KEY", "QWEN_API_KEY", "QWEN_BASE_URL", "DEEPSEEK_API_KEY",
-             "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "HA_URL", "HA_TOKEN", "HOLYARRS_URL", "HOLYARRS_KEY")
+KEY_NAMES = ("DEEPSEEK_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")
 
 
 def parse_keys(text):
@@ -72,8 +71,7 @@ def load_keys(path=KEYS_FILE):
 load_keys()
 # выключить сервисы, не удаляя их ключей: CHLOE_OFF="anthropic,gemini" — Chloe считает, что ключей нет, и не зовёт их
 # ни мозгом, ни запасными, ни напрямую (сценарии, нарезка, проверки). Бюджет на время тестов, выбор пользователя.
-OFF_KEYS = {"anthropic": ("ANTHROPIC_API_KEY",), "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
-            "qwen": ("DASHSCOPE_API_KEY", "QWEN_API_KEY"), "deepseek": ("DEEPSEEK_API_KEY",)}
+OFF_KEYS = {"gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY"), "deepseek": ("DEEPSEEK_API_KEY",)}
 OFF = {x.strip().lower() for x in os.environ.get("CHLOE_OFF", "").split(",") if x.strip().lower() in OFF_KEYS}
 for _svc in OFF:
     for _name in OFF_KEYS[_svc]:
@@ -98,55 +96,34 @@ DOCUMENTS = user_dir("DOCUMENTS", "Documents")
 
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
 GEMINI_THINKING = os.environ.get("CHLOE_THINKING", "low")   # minimal / low / medium / high — чем меньше, тем быстрее
-# Qwen (Alibaba, QwenCloud) и DeepSeek — через их OpenAI-совместимые API, см. thinking/openai_chat.py
-QWEN_KEY = os.environ.get("DASHSCOPE_API_KEY") or os.environ.get("QWEN_API_KEY")
+# DeepSeek — через его OpenAI-совместимый API, см. thinking/openai_chat.py
 DEEPSEEK_KEY = os.environ.get("DEEPSEEK_API_KEY")
-# кто думает: если не задано явно — Qwen, потом DeepSeek (у кого есть ключ), потом Claude, потом Gemini
-PROVIDER = os.environ.get("CHLOE_PROVIDER") or (
-    "qwen" if QWEN_KEY else "deepseek" if DEEPSEEK_KEY else
-    "anthropic" if os.environ.get("ANTHROPIC_API_KEY") or not GEMINI_KEY else "gemini")
-# два мозга: быстрый для простых просьб, сильный для сложных (экран, файлы, много шагов) — см. thinking/router.py.
+# кто думает: Gemini (видит экран), а если его ключа нет — DeepSeek. С обоими ключами DeepSeek — запасной:
+# Gemini занят или недоступен — эту просьбу делает DeepSeek (см. thinking/__init__.py). CHLOE_PROVIDER=deepseek — наоборот.
+PROVIDER = os.environ.get("CHLOE_PROVIDER") or ("gemini" if GEMINI_KEY or not DEEPSEEK_KEY else "deepseek")
+# два мозга: быстрый для простых просьб, сильный для сложных (экран, файлы, много шагов) — см. thinking/router.py
 # CHLOE_MODEL задаёт одну модель на всё (без переключения). «+thinking» — та же модель, но с раздумьями.
-FAST_DEFAULT = {"qwen": "qwen3.8-flash", "deepseek": "deepseek-flash",
-                "gemini": "gemini-3.5-flash-lite", "anthropic": "claude-haiku-5-5"}
-STRONG_DEFAULT = {"qwen": "qwen3.8-flash+thinking", "deepseek": "deepseek-v4-pro",
-                  "gemini": "gemini-3.5-flash", "anthropic": "claude-sonnet-5-5"}
-OPENAI_STYLE = {"qwen", "deepseek"}   # провайдеры, которые думают через thinking/openai_chat.py
-ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY")
-# Qwen/DeepSeek + ключ Claude: быстрый мозг — DeepSeek/Qwen, сильный — Claude Haiku 5.5 (видит экран, быстрый
-# и дешёвый; выбор пользователя). Sonnet — CHLOE_MODEL_STRONG=claude-sonnet-5-5. Claude ещё и подстраховывает.
-MIXED_STRONG = "claude-haiku-5-5" if PROVIDER in OPENAI_STYLE and ANTHROPIC_KEY else None
-# быстрый мозг при ключе Claude — тоже Haiku (11.11.2026, выбор пользователя: шаг 1,9 с против 4,5 с у Qwen,
-# ~$0,001 за шаг); Qwen/DeepSeek остаются запасными. CHLOE_FAST_BRAIN=qwen — вернуть быстрым Qwen/DeepSeek.
-MIXED_FAST = MIXED_STRONG if MIXED_STRONG and os.environ.get("CHLOE_FAST_BRAIN", "claude") != "qwen" else None
-MODEL_FAST = (os.environ.get("CHLOE_MODEL_FAST") or os.environ.get("CHLOE_MODEL")
-              or MIXED_FAST or FAST_DEFAULT.get(PROVIDER))
-MODEL_STRONG = (os.environ.get("CHLOE_MODEL_STRONG") or os.environ.get("CHLOE_MODEL")
-                or MIXED_STRONG or STRONG_DEFAULT.get(PROVIDER))
-# «глаза»: быстрый мозг не видит экран (DeepSeek), а есть Claude — экран смотрит Claude Haiku (быстро и дёшево),
-# а Sonnet подключается, если Haiku ошибся, задача затянулась или нужны команды, файлы, тексты
-MODEL_EYES = (os.environ.get("CHLOE_MODEL_EYES") or
-              ("claude-haiku-5-5" if PROVIDER == "deepseek" and ANTHROPIC_KEY and not os.environ.get("CHLOE_MODEL") else None))
+FAST_DEFAULT = {"deepseek": "deepseek-flash", "gemini": "gemini-3.5-flash-lite"}
+STRONG_DEFAULT = {"deepseek": "deepseek-v4-pro", "gemini": "gemini-3.5-flash"}
+OPENAI_STYLE = {"deepseek"}   # провайдеры, которые думают через thinking/openai_chat.py
+MODEL_FAST = os.environ.get("CHLOE_MODEL_FAST") or os.environ.get("CHLOE_MODEL") or FAST_DEFAULT.get(PROVIDER)
+MODEL_STRONG = os.environ.get("CHLOE_MODEL_STRONG") or os.environ.get("CHLOE_MODEL") or STRONG_DEFAULT.get(PROVIDER)
+MODEL_EYES = os.environ.get("CHLOE_MODEL_EYES") or None   # отдельная модель для экрана (обычно не нужна)
 if MODEL_EYES == MODEL_STRONG:
-    MODEL_EYES = None   # сильный мозг и так Haiku — отдельные «глаза» не нужны
+    MODEL_EYES = None
 
 
 def has_key(provider=None):
     provider = provider or PROVIDER
-    return bool({"qwen": QWEN_KEY, "deepseek": DEEPSEEK_KEY, "gemini": GEMINI_KEY,
-                 "anthropic": ANTHROPIC_KEY}.get(provider))
+    return bool({"deepseek": DEEPSEEK_KEY, "gemini": GEMINI_KEY}.get(provider))
 
 
 LANG = os.environ.get("CHLOE_LANG", "ru-RU")                     # для узбекского: uz-UZ
 VOICE = os.environ.get("CHLOE_VOICE", "ru-RU-SvetlanaNeural")    # голос edge-tts: Светлана (русский, Microsoft)
 VOICES = [VOICE]   # если Светлана не отвечает, Chloe говорит офлайн-голосом Piper (тоже женским), а не мужским Дмитрием
 TTS = os.environ.get("CHLOE_TTS", "edge")                         # edge — Светлана (Microsoft, онлайн); piper — офлайн и быстрее; svetlana — только Светлана, без запасных; qwen — голос Qwen (запасной — Светлана)
-# слух: qwen (по умолчанию) — точнее: понимает подсказку о разговоре, английские названия, тихую речь; 2–4,5 с,
-# спрашивается вместе с Google (ждём его не дольше CHLOE_QWEN_ASR_WAIT), Google — запасной и сверка конца фразы;
-# google — только Google, быстрее (0,6–1,5 с), но грубее.
-# gigaam (по умолчанию с 20.11.2026) — GigaAM-v3 на компьютере: без интернета и оплаты, ~1 с, с запятыми и точками;
-# если модель не скачана или сбой — Google, бесплатно (python run.py --install-gigaam).
-ASR = os.environ.get("CHLOE_ASR", "gigaam")
+# слух: распознавание речи через Google (бесплатно, нужен интернет)
+ASR = os.environ.get("CHLOE_ASR", "google")   # распознавание речи — Google
 PIPER_VOICE = os.environ.get("CHLOE_PIPER_VOICE", "ru_RU-irina-medium")   # русские: irina (жен.), denis, dmitri, ruslan
 VOICES_DIR = DATA / "voices"                                       # модели Piper
 EARS_DIR = DATA / "ears"                                           # офлайн-слух Vosk: слово «Хлоя» без интернета

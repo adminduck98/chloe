@@ -57,7 +57,7 @@ class Build(unittest.TestCase):
 
     def test_query_takes_fresh_news(self):
         page = showcase.extract(PAGE, "https://news.example.com/a/1")
-        with mock.patch("chloe.news.search", return_value=[{"link": "", "when": 0}, {"link": "https://news.example.com/a/1", "when": 0}]), \
+        with mock.patch("chloe.showcase._web", return_value=[{"link": ""}, {"link": "https://news.example.com/a/1"}]), \
              mock.patch.object(showcase, "fetch_page", return_value=page) as fp, \
              mock.patch.object(showcase, "images_data", return_value=["d1", "d2", "d3"]):
             s = showcase.build(query="землетрясение Китай")
@@ -65,7 +65,7 @@ class Build(unittest.TestCase):
         self.assertEqual(s["title"], "Землетрясение в Китае")
 
     def test_nothing_to_show(self):
-        with mock.patch("chloe.news.search", return_value=[]), \
+        with mock.patch("chloe.showcase._web", return_value=[]), \
              mock.patch.object(showcase, "images_data", return_value=[]), \
              mock.patch.object(showcase, "image_search", return_value=[]):
             with self.assertRaises(ValueError):
@@ -115,59 +115,4 @@ class OpenInBrowser(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
-
-class Country(unittest.TestCase):
-    def test_find_any_case(self):
-        self.assertEqual(showcase.find_country("Японию")["n"], "Япония")
-        self.assertEqual(showcase.find_country("узбекистане")["n"], "Узбекистан")
-        self.assertEqual(showcase.find_country("Brazil")["n"], "Бразилия")
-        self.assertIsNone(showcase.find_country("Нарния"))
-
-    def test_flag(self):
-        self.assertEqual(showcase.flag("uz"), "\U0001F1FA\U0001F1FF")
-        self.assertEqual(showcase.flag(""), "")
-
-    def test_country_card(self):
-        fresh = [{"title": "Новость {}".format(i), "link": "https://n.example.com/{}".format(i), "when": 100 - i,
-                  "sources": ["ТАСС"], "summary": ""} for i in range(3)]
-        an = {"summary": "Спокойно.", "themes": [{"title": "Тема", "text": "Текст", "news": [1]}], "mood": "спокойно", "watch": "Выборы"}
-        with mock.patch.object(showcase, "country_news", return_value=fresh), \
-             mock.patch.object(showcase, "analyze", return_value=an), \
-             mock.patch.object(showcase, "image_search", return_value=["u"]), \
-             mock.patch.object(showcase, "images_data", return_value=["data:1"]):
-            s = showcase.country("Узбекистан")
-        self.assertTrue(s["title"].endswith("Узбекистан"))
-        self.assertEqual(s["lead"], "Спокойно.")
-        self.assertEqual(s["analysis"]["themes"][0]["title"], "Тема")
-        self.assertEqual(s["news"][0]["source"], "ТАСС")
-        self.assertTrue(s["quiet"])
-        showcase.remember(s)
-        self.assertIn("https://n.example.com/0", showcase.SHOWN)   # новость из окна можно открыть в браузере
-
-    def test_analysis_parsed_and_checked(self):
-        items = [{"title": "A", "when": 0, "sources": ["X"]}, {"title": "B", "when": 0, "sources": ["Y"]}]
-        answer = 'Вот: {"summary": "Итог", "themes": [{"title": "T", "text": "t", "news": [1, 2, 9, "x"]}], "mood": "тревожно", "watch": "w"}'
-        with mock.patch.object(showcase, "ask_fast", return_value=answer):
-            an = showcase.analyze("Страна", items)
-        self.assertEqual(an["summary"], "Итог")
-        self.assertEqual(an["themes"][0]["news"], [1, 2])          # номера вне списка выброшены
-        with mock.patch.object(showcase, "ask_fast", side_effect=RuntimeError("нет денег")):
-            self.assertIsNone(showcase.analyze("Страна", items))
-        self.assertIsNone(showcase.analyze("Страна", []))
-
-    def test_google_news_parsed(self):
-        rss = ("<rss><channel><item><title>Важное событие - ТАСС</title><link>https://news.google.com/a</link>"
-               "<pubDate>{}</pubDate><source url='x'>ТАСС</source></item>"
-               "<item><title>Старое - РИА</title><link>l</link><pubDate>Mon, 01 Jan 2001 00:00:00 GMT</pubDate><source>РИА</source></item>"
-               "</channel></rss>")
-        import email.utils, time as tm
-        resp = mock.Mock(text=rss.format(email.utils.formatdate(tm.time() - 3600, usegmt=True)), raise_for_status=lambda: None)
-        with mock.patch("requests.get", return_value=resp):
-            got = showcase.country_news("Страна", "Country")
-        self.assertEqual([n["title"] for n in got], ["Важное событие"])   # источник отрезан, старое и повтор — нет
-        self.assertEqual(got[0]["sources"], ["ТАСС"])
-
-    def test_unknown_country(self):
-        with self.assertRaises(ValueError):
-            showcase.country("Нарния")
 

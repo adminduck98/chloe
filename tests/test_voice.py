@@ -96,10 +96,8 @@ class OnlineVoice(unittest.TestCase):
     def test_phone_gets_ava(self):
         import base64
 
-        from chloe import remote
         from chloe.app import Api
 
-        self.assertIn("tts", remote.ALLOWED)
         with mock.patch.object(voice_mod, "voice_mp3", lambda t, **kw: b"mp3"):
             self.assertEqual(base64.b64decode(Api().tts("Привет")["audio"]), b"mp3")
         with mock.patch.object(voice_mod, "voice_mp3", lambda t, **kw: None):
@@ -151,15 +149,5 @@ class Boost(unittest.TestCase):
         self.assertLessEqual(self.peak(out), 5 * voice_mod.GAIN_MAX)
 
 
-class Hearing(unittest.TestCase):
-    def test_google_wins_only_when_qwen_cut_the_end(self):
-        full = "найди в интернете настоящие истории про стикменов и напиши сценарий"
-        self.assertEqual(voice_mod.choose("найди в интернете настоящие истории про", full), full)
-        self.assertEqual(voice_mod.choose("Хлоя, открой браузер", "хлоя открой браузер"), "Хлоя, открой браузер")
-        self.assertEqual(voice_mod.choose("привет", ""), "привет")
-
-    def test_context_has_names_and_last_answer(self):
-        text = voice_mod.asr_context("Включила Lana Del Rey — Art Deco")
-        self.assertIn("Хлоя", text)
-        self.assertIn("Art Deco", text)
-        self.assertNotIn("Последний ответ", voice_mod.asr_context(""))
+if __name__ == "__main__":
+    unittest.main()

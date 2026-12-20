@@ -112,11 +112,5 @@ class StartupReminder(unittest.TestCase):
         self.assertEqual(startup_reminder(), " Напоминаю важное: Сменить ключ DeepSeek.")
 
 
-class SlowQwen(unittest.TestCase):
-    def test_qwen_waits_at_most_15_seconds(self):
-        from chloe.thinking import openai_chat as oc
-        self.assertEqual(oc.PROVIDERS["qwen"]["timeout"], 15.0)
-
-
 if __name__ == "__main__":
     unittest.main()

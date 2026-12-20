@@ -107,11 +107,6 @@ def tool_brain_usage(a):
         period, total, "\n".join(lines))
 
 
-def tool_qwen_credits(a):
-    from . import media_budget, qwen_plan
-    return qwen_plan.status_text() + "\n" + media_budget.status_text()
-
-
 # --- дневные лимиты в долларах (14.11.2026): CHLOE_DAY_LIMIT="anthropic=0.3" — только Claude, DeepSeek дешёвый;
 # пусто или «off» — без лимитов. Qwen по подписке денег не тратит — у него лимита нет.
 def day_limits():

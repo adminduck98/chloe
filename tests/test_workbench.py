@@ -4,7 +4,7 @@ import time
 import unittest
 from unittest import mock
 
-from chloe import config, remote, workbench
+from chloe import config, workbench
 from chloe.changes import changes
 from chloe.permissions import CATEGORIES, permissions
 from chloe.workbench import Terminal
@@ -129,11 +129,6 @@ class FilesTest(Base):
         self.assertIn("error", workbench.rename(str(config.HOME), "другое"))
 
 
-class RemoteTest(unittest.TestCase):
-    def test_phone_cannot_use_workbench(self):
-        for name in ("term_start", "term_cd", "files_dir", "files_trash", "files_rename", "files_mkdir", "files_open"):
-            self.assertNotIn(name, remote.ALLOWED)
-
 
 if __name__ == "__main__":
     unittest.main()
@@ -181,9 +176,6 @@ class QuickButtonsAndUiTest(unittest.TestCase):
 
         self.assertIn("ui", ALLOWED_TOOLS)   # окно открыть можно и на паузе — оно ничего не меняет
 
-    def test_phone_cannot_change_buttons(self):
-        for name in ("quick_buttons_save", "undo_last", "inbox"):
-            self.assertNotIn(name, remote.ALLOWED)
 
 
 class InboxTest(unittest.TestCase):
@@ -191,9 +183,9 @@ class InboxTest(unittest.TestCase):
         import time as t
 
         from chloe import inbox
-        from chloe.tools.media import jobs
+        from chloe.tools.narrate import jobs
 
-        jobs[999] = {"kind": "image", "prompt": "обложка", "state": "готово", "result": ["~/a.png"], "started": t.time()}
+        jobs[999] = {"kind": "audio", "prompt": "обложка", "state": "готово", "result": ["~/a.png"], "started": t.time()}
         try:
             with mock.patch("chloe.actions.waiting", return_value=[{"kind": "question", "what": "Удалить?", "since": t.time()}]):
                 items = inbox.collect()

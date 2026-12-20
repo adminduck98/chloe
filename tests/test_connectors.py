@@ -23,7 +23,6 @@ class Registry(unittest.TestCase):
     def test_find_by_name_and_alias(self):
         self.assertEqual(cn.find("телеграм").id, "telegram")
         self.assertEqual(cn.find("календарь").id, "google_calendar")
-        self.assertEqual(cn.find("Bailian").id, "bailian_cli")
         self.assertIsNone(cn.find("микроволновка"))
 
     def test_off_blocks_only_its_tools(self):
@@ -38,9 +37,8 @@ class Registry(unittest.TestCase):
         self.assertIsNone(cn.blocks("tg_send"))
 
     def test_core_and_planned_cannot_be_switched(self):
-        self.assertFalse(cn.set_on("qwen", False))
-        self.assertFalse(cn.set_on("glasses", True))
-        self.assertIn("основа", conn.tool_connectors({"action": "off", "name": "мозг claude"}))
+        self.assertFalse(cn.set_on("gemini", False))
+        self.assertIn("основа", conn.tool_connectors({"action": "off", "name": "мозг deepseek"}))
 
     def test_broken_status_does_not_break_list(self):
         bad = cn.Connector("x", "Сломанное", "тест", status=lambda: 1 / 0)
@@ -64,7 +62,7 @@ class Tool(unittest.TestCase):
     def test_list_off_on(self):
         out = conn.tool_connectors({"action": "list"})
         self.assertIn("Google Calendar", out)
-        self.assertIn("Home Assistant", out)
+        self.assertIn("Telegram", out)
         self.assertIn("Выключила", conn.tool_connectors({"action": "off", "name": "интернет"}))
         self.assertIsNotNone(cn.blocks("web_search"))
         with mock.patch.object(conn, "confirm", return_value=False):
@@ -89,8 +87,8 @@ class Tool(unittest.TestCase):
 
         rows = Api().connectors_get(False)
         self.assertTrue(any(r["id"] == "telegram" for r in rows))
-        self.assertTrue(Api().connector_set("phone", False))
-        self.assertFalse(cn.is_on("phone"))
+        self.assertTrue(Api().connector_set("telegram", False))
+        self.assertFalse(cn.is_on("telegram"))
 
 
 if __name__ == "__main__":

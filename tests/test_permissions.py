@@ -133,15 +133,12 @@ class PermissionMap(unittest.TestCase):
         self.assertTrue(permissions.in_vault(self.vault))
 
     def test_window_api_and_phone_cannot_change(self):
-        from chloe import remote
         from chloe.app import Api
 
         m = Api().permission_set("internet", "ask")
         self.assertEqual(next(c for c in m["categories"] if c["key"] == "internet")["level"], "ask")
         self.assertIn("error", Api().vault_add(str(self.home / "нет-такой")))
         self.assertIn(str(self.vault.resolve()), Api().vault_add(str(self.vault))["vault"])
-        for name in ("permission_set", "vault_add", "vault_remove", "permissions_get"):
-            self.assertNotIn(name, remote.ALLOWED)                       # с телефона права не поменять
 
     def test_usage_is_counted_from_the_journal(self):
         run_tool("read_text_file", {"path": str(self.home / "заметка.txt")})

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0A0A0A">
+<meta name="theme-color" content="#C9C9C9">
 <title>Chloe</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=Inter:wght@400;500&display=swap">
 <style>
@@ -15,10 +15,14 @@
     --bone: #CACACA;    /* текст, тонкие линии */
     --iron: #8A8A8A;    /* подписи (светлее #727272 — читается мелким текстом) */
     --line: #2A2A2A;    /* волосяные линии */
-    --coral: #FF7777;   /* единственный цвет: мысль, внимание, «сейчас» */
-    --err: #E05555;
+    --coral: #FFFFFF;   /* акцент — чистый белый: мысль, внимание, «сейчас» (дизайн чёрно-белый) */
+    --err: #FFFFFF;     /* ошибки — белым, без цвета */
     --font: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
+  /* серая тема: чёрно-белая палитра переворачивается и приглушается — фон спокойный серый (#C9C9C9),
+     текст и мозг тёмные, ничего не слепит. Фото и скриншоты переворачиваются обратно (чуть темнее). */
+  html { filter: invert(1) brightness(0.82); }
+  img, video { filter: invert(1); }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--bone); font-family: var(--font);
     -webkit-font-smoothing: antialiased; overflow: hidden; }
   button { font-family: var(--font); }
@@ -65,7 +69,17 @@
   #seeBtn.off #seeEye::before { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 1px; background: currentColor; transform: rotate(-20deg); }
   #moreBtn { background: transparent; border: 0; border-bottom: 1px solid var(--line); color: var(--bone); font-size: 14px;
     padding: 6px 0; margin-left: 28px; min-height: 36px; cursor: pointer; letter-spacing: -.01em; }
-  #moreBtn::after { content: " →"; }
+  #moreBtn::after { content: " ▾"; font-size: 11px; }
+  #hdrMenu { display: none; position: fixed; right: 20px; z-index: 50; flex-direction: column; min-width: 210px; padding: 6px 0;
+    background: var(--bg); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #hdrMenu.open { display: flex; }
+  body.clean #coreLabel { display: none !important; }   /* мозг без надписи «Ядро»: состояние — в меню «Ещё» */
+  #moreBtn[data-health=warn]::before, #moreBtn[data-health=fail]::before { content: ""; display: inline-block; width: 6px; height: 6px;
+    border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--bone); }
+  #moreBtn[data-health=fail]::before { background: var(--coral); }
+  #hdrMenu button { background: transparent; border: 0; color: var(--bone); font: inherit; font-size: 14px; text-align: left;
+    padding: 10px 18px; cursor: pointer; }
+  #hdrMenu button:hover { color: var(--ink); background: rgba(255,255,255,.05); }
   #moreBtn:hover, #moreBtn.on { color: var(--coral); border-color: var(--coral); }
 
   /* --- цифры и фильтры: левый верх --- */
@@ -95,7 +109,7 @@
     text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg); white-space: nowrap; pointer-events: none; transition: opacity .8s; }
   .label.mem { color: var(--bone); }
   .label.err { color: var(--err); }
-  .label.recall { color: #FFC2C2; }
+  .label.recall { color: #E8E8E8; }
   .label.think { color: var(--coral); }
   .zone, .region { position: absolute; transform: translate(-50%, -50%); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
     color: rgba(202,202,202,.7); white-space: nowrap; pointer-events: none; text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); }
@@ -125,13 +139,13 @@
   .cLayer small { color: var(--iron); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
   .cMuted { color: var(--iron); }
   .cHealth { margin: 10px 0 4px; padding: 9px 11px; border-left: 2px solid var(--line); color: var(--bone); line-height: 1.35; }
-  .cHealth.ok { border-color: #5fb58a; } .cHealth.warn { border-color: #e0a84a; } .cHealth.fail { border-color: var(--coral); }
+  .cHealth.ok { border-color: #7A7A7A; } .cHealth.warn { border-color: #BDBDBD; } .cHealth.fail { border-color: var(--coral); }
   .hRow { display: grid; grid-template-columns: 16px 112px 1fr; gap: 6px; padding: 3px 0; font-size: 13px; }
   .hRow .i { text-align: center; font-weight: 600; }
-  .hRow .i.ok { color: #5fb58a; } .hRow .i.warn { color: #e0a84a; } .hRow .i.fail { color: var(--coral); } .hRow .i.off { color: var(--iron); }
+  .hRow .i.ok { color: #7A7A7A; } .hRow .i.warn { color: #BDBDBD; } .hRow .i.fail { color: var(--coral); } .hRow .i.off { color: var(--iron); }
   .hRow .d { color: var(--iron); overflow-wrap: anywhere; }
   #coreLabel[data-health=warn]::after, #coreLabel[data-health=fail]::after { content: ""; display: inline-block; width: 6px; height: 6px;
-    border-radius: 50%; margin-left: 6px; vertical-align: middle; background: #e0a84a; }
+    border-radius: 50%; margin-left: 6px; vertical-align: middle; background: #BDBDBD; }
   #coreLabel[data-health=fail]::after { background: var(--coral); }
   .cState { font-size: 28px; line-height: 1.05; letter-spacing: -.035em; color: var(--ink); margin: 6px 0 2px; }
 
@@ -237,7 +251,7 @@
   body.wall #core { cursor: default; }
   /* в программе микрофон и голос ведёт Python */
   body.app #micBtn, body.app #soundBtn { display: none; }
-  #phoneBtn { display: none; } body.app #phoneBtn { display: inline-block; } html.phone #phoneBtn { display: none !important; }
+  #phoneBtn { display: none !important; }   /* телефон-пульт убран из этой сборки */
   #phonePanel .qr { background: #fff; padding: 10px; width: 220px; height: 220px; margin: 12px 0; }
   #phonePanel .qr svg { width: 100%; height: 100%; display: block; }
   #phonePanel ol { margin: 8px 0; padding-left: 18px; }
@@ -254,38 +268,6 @@
   #accessPanel .seg button.on.block { color: var(--coral); border-color: var(--coral); }
   #accessPanel .vault input { width: 100%; box-sizing: border-box; margin: 6px 0; }
   /* проекты: список и задачи */
-  #linksPanel .tabs { display: flex; gap: 18px; margin: 10px 0 6px; border-bottom: 1px solid var(--line); }
-  #linksPanel .tabs span { cursor: pointer; color: var(--iron); padding: 6px 0; border-bottom: 1px solid transparent; margin-bottom: -1px; }
-  #linksPanel .tabs span.on { color: var(--ink); border-color: var(--bone); }
-  #linksPanel .lrow { padding: 8px 0; border-bottom: 1px solid #161616; cursor: pointer; display: grid; grid-template-columns: 86px 1fr auto; gap: 8px; align-items: baseline; }
-  #linksPanel .lrow:hover .t { color: var(--coral); }
-  #linksPanel .lrow .k { color: var(--iron); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-  #linksPanel .lrow .t { color: var(--ink); overflow-wrap: anywhere; }
-  #linksPanel .lrow .w { color: var(--iron); font-size: 11px; grid-column: 2 / 4; }
-  #linksPanel .lrow .x { color: var(--iron); cursor: pointer; padding: 0 4px; }
-  #linksPanel .lrow .x:hover { color: var(--coral); }
-  #linksPanel .day { color: var(--iron); font-size: 12px; margin: 14px 0 2px; letter-spacing: .06em; }
-  #linksPanel .back { cursor: pointer; color: var(--iron); font-size: 12px; }
-  #linksPanel .back:hover { color: var(--coral); }
-  #linksPanel svg { width: 100%; height: 230px; display: block; margin: 6px 0; }
-  #linksPanel svg line { stroke: #2a2a2a; stroke-width: 1; } #linksPanel svg line.manual { stroke: var(--coral); } #linksPanel svg line.auto { stroke: #555; }
-  #linksPanel svg circle { fill: #8F8F8F; cursor: pointer; } #linksPanel svg circle.c { fill: var(--coral); }
-  #linksPanel svg circle.doc { fill: #D6D6D6; } #linksPanel svg circle.task { fill: #8F8F8F; } #linksPanel svg circle.memory { fill: #6f8fb0; }
-  #linksPanel svg text { fill: var(--iron); font-size: 9px; pointer-events: none; }
-  #linksPanel input { width: 100%; box-sizing: border-box; margin: 8px 0 4px; }
-  #linksPanel .body { color: var(--bone); margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; font-size: 13px; }
-  #worldPanel canvas { width: 100%; aspect-ratio: 1 / 1; display: block; margin: 8px 0; cursor: grab; touch-action: none; }
-  #worldPanel canvas:active { cursor: grabbing; }
-  #worldPanel .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-  #worldPanel .chip { border: 1px solid var(--line); color: var(--iron); padding: 2px 8px; font-size: 11px; cursor: pointer; user-select: none; }
-  #worldPanel .chip.on { color: var(--ink); border-color: var(--bone); }
-  #worldPanel .chip i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; }
-  #worldPanel .wrow { padding: 7px 0; border-bottom: 1px solid #161616; cursor: pointer; display: grid; grid-template-columns: 10px 1fr; gap: 8px; }
-  #worldPanel .wrow i { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; }
-  #worldPanel .wrow .t { color: var(--ink); overflow-wrap: anywhere; } #worldPanel .wrow:hover .t, #worldPanel .wrow.sel .t { color: var(--coral); }
-  #worldPanel .wrow .w { color: var(--iron); font-size: 11px; }
-  #worldPanel .mk { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 4px 0; font-variant-numeric: tabular-nums; }
-  #worldPanel .mk .up { color: #5fb58a; } #worldPanel .mk .dn { color: var(--coral); } #worldPanel .mk span:first-child { color: var(--bone); }
   #actionsPanel .safe { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   #actionsPanel .safe.on { border-color: var(--coral); color: var(--coral); }
   #actionsPanel .safe button { background: transparent; border: 1px solid var(--bone); color: var(--ink); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; }
@@ -317,21 +299,10 @@
   #projectsPanel .goal .gs { color: var(--bone); margin-top: 6px; font-size: 13px; } #projectsPanel .goal .gs .m { color: var(--iron); font-size: 11px; margin-right: 6px; }
   #projectsPanel .goal .gx { display: block; color: var(--ink); font-size: 13px; padding: 2px 0 2px 16px; cursor: pointer; }
   #projectsPanel .goal .done { color: var(--iron); text-decoration: line-through; }
-  #projectsPanel .goal input[type=checkbox] { width: auto; margin: 0 6px 0 0; vertical-align: -1px; accent-color: #ff7777; }
+  #projectsPanel .goal input[type=checkbox] { width: auto; margin: 0 6px 0 0; vertical-align: -1px; accent-color: #FFFFFF; }
   #actionsPanel .modes { display: flex; gap: 0; margin: 4px 0 8px; border: 1px solid var(--line); width: max-content; }
   #actionsPanel .modes span { padding: 4px 10px; font-size: 12px; color: var(--iron); cursor: pointer; }
   #actionsPanel .modes span.on { color: var(--ink); background: #1c1c1c; }
-  #picsPanel input { width: 100%; box-sizing: border-box; margin: 10px 0 8px; }
-  #picsPanel .pgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  #picsPanel .pc { position: relative; cursor: pointer; border: 1px solid #1c1c1c; aspect-ratio: 4 / 3; overflow: hidden; background: #0d0d0d; }
-  #picsPanel .pc img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; } #picsPanel .pc:hover img, #picsPanel .pc.sel img { opacity: 1; }
-  #picsPanel .pc.sel { border-color: var(--coral); }
-  #picsPanel .pc span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; color: var(--bone); background: rgba(0,0,0,.6); padding: 2px 5px; }
-  #picsPanel .pcard { border: 1px solid var(--line); padding: 8px; margin-bottom: 10px; }
-  #picsPanel .pcard img { width: 100%; display: block; margin-bottom: 6px; } #picsPanel .pcard .t { color: var(--ink); font-size: 13px; }
-  #picsPanel .pcard .d { color: var(--iron); font-size: 11px; margin-top: 3px; overflow-wrap: anywhere; }
-  #picsPanel .pcard button { background: transparent; border: 1px solid var(--line); color: var(--bone); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; margin-top: 6px; }
-  #picsPanel .pcard button:hover { color: var(--coral); border-color: var(--coral); }
   #projectsPanel .back { cursor: pointer; color: var(--iron); font-size: 12px; }
   #projectsPanel .back:hover { color: var(--coral); }
   #projectsPanel .prow { padding: 10px 0; border-bottom: 1px solid #161616; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
@@ -354,6 +325,9 @@
   body.clean #stats, body.clean #filters, body.clean #search, body.clean #zoom,
   body.clean #eeg, body.clean #timeRow, body.clean #bottom,
   body.clean .zone { display: none !important; }
+  /* простой вид: только «Chloe», мозг и строка ввода. Кнопки мини-окон, подписи областей мозга и быстрые
+     просьбы — по кнопке «Все функции» (терминал по-прежнему Ctrl+`, окна открываются и голосом) */
+  body.clean #wbDock, body.clean .region, body.clean #wbQuick { display: none !important; }
   /* в чистом виде строка ввода остаётся — тихая, по центру; ярче при наведении и наборе */
   body.clean #cmd { left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 80px)); bottom: 28px;
     text-align: center; opacity: .5; transition: opacity .25s, border-color .15s; }
@@ -477,11 +451,8 @@
     <div id="phonePanel" class="panel"></div>
     <div id="accessPanel" class="panel"></div>
     <div id="projectsPanel" class="panel"></div>
-    <div id="linksPanel" class="panel"></div>
-    <div id="worldPanel" class="panel"></div>
     <div id="actionsPanel" class="panel"></div>
     <div id="connPanel" class="panel"></div>
-    <div id="picsPanel" class="panel"></div>
   </div>
   <div id="eeg">
     <canvas id="eegCanvas"></canvas>
@@ -494,18 +465,15 @@
     <span id="timeLabel">сейчас</span>
   </div>
   <div id="bottom">
-    <div id="legend"><span><i style="background:#D6D6D6"></i>навык</span><span><i style="background:#8F8F8F"></i>память</span><span><i style="background:#FF7777"></i>мысль</span></div>
+    <div id="legend"><span><i style="background:#D6D6D6"></i>навык</span><span><i style="background:#8F8F8F"></i>память</span><span><i style="background:#FFFFFF"></i>мысль</span></div>
     <div id="toggles">
       <button id="actionsBtn">Действия</button>
       <button id="projectsBtn">Проекты</button>
       <button id="memoryBtn">Память</button>
       <button id="journalBtn">Журнал</button>
-      <button id="linksBtn">Связи</button>
       <button id="moreTogglesBtn" aria-haspopup="true" aria-expanded="false">Ещё</button>
       <div id="moreMenu">
-        <button id="worldBtn" hidden>Мир</button>
         <button id="connBtn">Подключения</button>
-        <button id="picsBtn">Картинки</button>
         <button id="filesBtn">Файлы</button>
         <button id="phoneBtn">Телефон</button>
         <button id="accessBtn">Доступ</button>
@@ -519,7 +487,6 @@
   <input id="cmd" placeholder="Напишите Chloe или «запомни …»" autocomplete="off">
 </div>
 
-<script src="remote.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function () {
@@ -636,16 +603,16 @@
   var COLOR_SKILL = new THREE.Color(0xd6d6d6);   // стиль Channel Studio: монохром + коралл
   var COLOR_MEM = new THREE.Color(0x8f8f8f);
   var COLOR_HOT = new THREE.Color(0xffffff);
-  var COLOR_ERR = new THREE.Color(0xe05555);
-  var COLOR_GOLD = new THREE.Color(0xff7777);   // ход мысли — единственный цвет
+  var COLOR_ERR = new THREE.Color(0xffffff);
+  var COLOR_GOLD = new THREE.Color(0xffffff);   // ход мысли — единственный цвет
   var COLOR_DREAM = new THREE.Color(0x9a9a9a);
   var COLOR_INH = new THREE.Color(0x5e5e5e);
   var SIG_SKILL = new THREE.Color(0xd6d6d6).lerp(new THREE.Color(0xffffff), 0.4);
   var SIG_MEM = new THREE.Color(0x8f8f8f).lerp(new THREE.Color(0xffffff), 0.4);
-  var SIG_RECALL = new THREE.Color(0xffc2c2);   // вспомнила: светлый коралл
+  var SIG_RECALL = new THREE.Color(0xe8e8e8);   // вспомнила: светлый коралл
   var SHELL_BASE = new THREE.Color(0xb4b4b4);
-  var SHELL_WARM = new THREE.Color(0xff7777);
-  var SHELL_COLD = new THREE.Color(0xe05555);
+  var SHELL_WARM = new THREE.Color(0xffffff);
+  var SHELL_COLD = new THREE.Color(0xffffff);
   var SHELL_SLEEP = new THREE.Color(0x3a3a3a);
 
   var MAX_N = 16384, MAX_L = 49152, AX = 12, DEND_MAX = 64, GROW = 2.6;   // максимум мозга
@@ -711,7 +678,7 @@
     uSearchOn: { value: 0 }, uBright: { value: 1 }, uCrowdK: { value: 1 }, uDeep: { value: 0 },
     uCam: { value: 4.9 }, uRad: { value: 1.3 },
     uNeur: { value: neurTex }, uNeur2: { value: neur2Tex }, uLink: { value: linkTex }, uLink2: { value: link2Tex },
-    uInh: { value: new THREE.Color(0x5e5e5e) }, uWarm: { value: new THREE.Color(0xff9a9a) },
+    uInh: { value: new THREE.Color(0x5e5e5e) }, uWarm: { value: new THREE.Color(0xeeeeee) },
     uSkill: { value: COLOR_SKILL }, uMem: { value: COLOR_MEM }, uHotC: { value: COLOR_HOT },
     uErrC: { value: COLOR_ERR }, uGold: { value: COLOR_GOLD }
   };
@@ -900,7 +867,7 @@
   var coreGroup = new THREE.Group();
   coreGroup.position.copy(CORE_POS);
   group.add(coreGroup);
-  var coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xff9a9a), transparent: true,
+  var coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xeeeeee), transparent: true,
     opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
   var coreHeart = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xffffff), transparent: true,
     opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -909,7 +876,7 @@
   // Само ядро — объёмное: шар живой плазмы (жилки света текут по поверхности, центр горячий) в тонкой стеклянной
   // оболочке со светящимся краем. Спрайты выше остаются мягким свечением вокруг него.
   var coreUni = { uTime: common.uTime, uBright: common.uBright, uBeat: { value: 0 }, uAct: { value: 0 },
-                  uColor: { value: new THREE.Color(0xff7777) } };
+                  uColor: { value: new THREE.Color(0xffffff) } };
   var CORE_VS = "varying vec3 vN; varying vec3 vV; varying vec3 vObj; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; vObj = position; gl_Position = projectionMatrix * mv; }";
   var coreOrb = new THREE.Mesh(new THREE.SphereGeometry(0.088, 48, 32), new THREE.ShaderMaterial({
     uniforms: coreUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: CORE_VS,
@@ -956,7 +923,7 @@
   coreGroup.add(coreOrb); coreGroup.add(coreLens);
 
   var LAYERS = [
-    { key: "think", name: "Мышление", r: 0.25, tilt: [0.35, 0, 0.1],  color: 0xff7777, n: 360, act: 0, phase: 0, opens: "core" },
+    { key: "think", name: "Мышление", r: 0.25, tilt: [0.35, 0, 0.1],  color: 0xffffff, n: 360, act: 0, phase: 0, opens: "core" },
     { key: "mem",   name: "Память",   r: 0.34, tilt: [1.2, 0.4, 0],  color: 0xe6e6e6, n: 420, act: 0, phase: 1, opens: "memory" },
     { key: "proc",  name: "Процессы", r: 0.43, tilt: [-0.5, 0.9, 0.3], color: 0xcacaca, n: 480, act: 0, phase: 2, opens: "journal" },
     { key: "data",  name: "Данные",   r: 0.52, tilt: [0.9, -0.7, 0.5], color: 0x9a9a9a, n: 540, act: 0, phase: 3, opens: "files" }
@@ -1027,536 +994,6 @@
   var layerByKey = {}; LAYERS.forEach(function (L) { layerByKey[L.key] = L; });
   function coreKick(key, amount) { var L = layerByKey[key]; if (L) L.act = Math.min(1, L.act + amount); }
 
-  // =======================================================
-  // ОБОЛОЧКА-ЗЕМЛЯ: вместо большой сферы плавающих пылинок — глобус из мелких светящихся точек-материков,
-  // на нём события мира (землетрясения, бедствия, новости) там, где они случились. Данные — как у бывшей панели «Мир».
-  // Есть: сетка и редкие точки океана, волны от сильных событий, дуги от дома,
-  // карточка события по нажатию, и глобус сам поворачивается к месту, о котором говорят.
-  var EARTH_R = SPH, earth = new THREE.Group(), earthOn = true, EARTH_TILT = 0.35;
-  earth.rotation.x = EARTH_TILT;                                            // наклон: видно и север, и экватор
-  group.add(earth);
-  shell.visible = false;                                                    // пылинки оболочки — убраны, вместо них материки
-  var earthSpin = new THREE.Group(); earth.add(earthSpin);                  // крутится только сам шар, наклон остаётся
-  function llVec(lon, lat, r) {
-    var l = lon * Math.PI / 180, p = lat * Math.PI / 180;
-    return new THREE.Vector3(r * Math.cos(p) * Math.sin(l), r * Math.sin(p), r * Math.cos(p) * Math.cos(l));
-  }
-  var earthUni = { uPixel: common.uPixel, uBright: common.uBright, uTime: common.uTime };
-  // общий кусок шейдера: насколько точка смотрит на зрителя (обратная сторона шара — гаснет)
-  var FACE_GLSL = "float faceOf(vec3 p){ vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 n = normalize(normalMatrix * normalize(p)); return dot(n, normalize(-mv.xyz)); }";
-  // стеклянный край шара: видно только по контуру
-  var earthRim = new THREE.Mesh(new THREE.SphereGeometry(EARTH_R * 1.03, 64, 48), new THREE.ShaderMaterial({
-    uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: CORE_VS,
-    fragmentShader: "uniform float uBright; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - max(dot(normalize(vN), normalize(vV)), 0.0); float a = (pow(f, 5.0) * 0.55 + pow(f, 1.8) * 0.04) * uBright; gl_FragColor = vec4(vec3(0.85, 0.88, 1.0) * a, a); }"
-  }));
-  earthRim.frustumCulled = false; earth.add(earthRim);
-  earthRim.renderOrder = -1;
-  // суша — страны мира (world-countries.js, Natural Earth); нет файла стран — материки из world-land.js без границ
-  var CTRY = [], ctryRings = [];
-  function ringBox(r) {
-    var b = [180, 90, -180, -90];
-    r.forEach(function (q) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); });
-    return b;
-  }
-  function makeRings() {
-    CTRY = window.WORLD_COUNTRIES || [];
-    ctryRings = [];
-    if (CTRY.length) {
-      CTRY.forEach(function (c, ci) {
-        var best = null, size = -1;
-        c.r.forEach(function (r) {
-          var b = ringBox(r); ctryRings.push({ r: r, b: b, ci: ci });
-          var s = (b[2] - b[0]) * (b[3] - b[1]); if (s > size) { size = s; best = b; }
-        });
-        c.center = best ? [(best[0] + best[2]) / 2, (best[1] + best[3]) / 2] : [0, 0];   // центр самого большого куска
-      });
-      return;
-    }
-    (window.WORLD_LAND || []).forEach(function (r) {
-      var b = ringBox(r);
-      if (b[2] - b[0] > 300 && b[1] < -60) r = r.concat([[180, -90], [-180, -90]]);   // Антарктида — замкнуть через полюс
-      ctryRings.push({ r: r, b: ringBox(r), ci: -2 });
-    });
-  }
-  function inRing(r, lon, lat) {
-    var inside = false;
-    for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
-      var xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
-      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  }
-  // какая страна в точке: номер, -2 — суша без данных о странах, -1 — океан
-  function countryAt(lon, lat) {
-    for (var k = 0; k < ctryRings.length; k++) {
-      var R = ctryRings[k];
-      if (lon < R.b[0] || lon > R.b[2] || lat < R.b[1] || lat > R.b[3]) continue;
-      if (inRing(R.r, lon, lat)) return R.ci;
-    }
-    return -1;
-  }
-  function ringLines(rings, rad) {
-    var cp = [];
-    rings.forEach(function (r) {
-      for (var k = 1; k < r.length; k++) {
-        if (Math.abs(r[k][0] - r[k - 1][0]) > 90) continue;                 // шов на линии смены дат
-        var a = llVec(r[k - 1][0], r[k - 1][1], rad), b = llVec(r[k][0], r[k][1], rad);
-        cp.push(a.x, a.y, a.z, b.x, b.y, b.z);
-      }
-    });
-    var g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(cp), 3));
-    return g;
-  }
-  function lineMat(rgb, alpha) {
-    return new THREE.ShaderMaterial({
-      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: ["varying float vA;", FACE_GLSL, "void main(){ vA = smoothstep(-0.02, 0.35, faceOf(position)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n"),
-      fragmentShader: "uniform float uBright; varying float vA; void main(){ float a = " + alpha.toFixed(3) + " * vA * uBright; gl_FragColor = vec4(vec3(" + rgb + ") * a, a); }"
-    });
-  }
-  earthUni.uSel = { value: -9 }; earthUni.uHov = { value: -9 };
-  function buildEarth() {
-    makeRings();
-    var N = 60000, pos = [], seed = [], land = [];
-    for (var i = 0; i < N; i++) {                                           // равномерно по шару (спираль Фибоначчи)
-      var y = 1 - (i + 0.5) / N * 2, th = i * 2.399963229728653, lat = Math.asin(y) * 180 / Math.PI;
-      var lon = ((th * 180 / Math.PI) % 360 + 540) % 360 - 180;
-      var ci = countryAt(lon, lat);
-      if (ci === -1 && i % 6) continue;                                     // океан — редкой еле видной россыпью
-      var v = llVec(lon, lat, EARTH_R);
-      pos.push(v.x, v.y, v.z); seed.push(Math.random()); land.push(ci);
-    }
-    var g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
-    g.setAttribute("aSeed", new THREE.BufferAttribute(new Float32Array(seed), 1));
-    g.setAttribute("aC", new THREE.BufferAttribute(new Float32Array(land), 1));
-    var dots = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: [
-        "uniform float uPixel; uniform float uTime; uniform float uSel; uniform float uHov; attribute float aSeed; attribute float aC; varying float vA; varying vec3 vC;",
-        FACE_GLSL,
-        "void main(){",
-        "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
-        "  float face = faceOf(position);",                                  // к нам — ярко, обратная сторона — еле видна
-        "  float isLand = step(-1.5, aC) * (1.0 - step(-1.5, -aC) * step(aC, -0.5));",   // -1 — океан
-        "  float sel = (1.0 - step(0.5, abs(aC - uSel))) * step(-0.5, aC);",              // выбранная страна
-        "  float hov = (1.0 - step(0.5, abs(aC - uHov))) * step(-0.5, aC) * (1.0 - sel);", // под мышью
-        "  float tw = 0.88 + 0.12 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0);",
-        "  float land = isLand * (1.4 + 0.6 * hov + 0.5 * sel) + (1.0 - isLand) * 0.08;",
-        "  vA = mix(0.06, 1.0, smoothstep(-0.15, 0.55, face)) * tw * land;",
-        "  vC = sel > 0.5 ? vec3(1.0, 0.45, 0.4) : isLand > 0.5 ? vec3(0.9, 0.93, 1.0) : vec3(0.55, 0.65, 0.85);",
-        "  gl_PointSize = min((isLand > 0.5 ? 2.4 + 0.7 * sel : 1.1) * uPixel * (4.5 / -mv.z), 6.0 * uPixel);",
-        "  gl_Position = projectionMatrix * mv;",
-        "}"].join("\n"),
-      fragmentShader: "uniform float uBright; varying float vA; varying vec3 vC; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; float a = smoothstep(0.5, 0.1, r) * vA * uBright * 0.9; gl_FragColor = vec4(vC * a, a); }"
-    }));
-    dots.frustumCulled = false;
-    earthSpin.add(dots);
-    // границы всех стран и берега — тонкой линией, чтобы карта читалась с первого взгляда
-    var lines = new THREE.LineSegments(ringLines(ctryRings.map(function (R) { return R.r; }), EARTH_R * 1.002), lineMat("0.86, 0.9, 1.0", 0.7));
-    lines.frustumCulled = false;
-    earthSpin.add(lines);
-  }
-  function loadScript(src, done) { var s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = done; document.head.appendChild(s); }
-  if (window.WORLD_COUNTRIES) buildEarth();
-  else loadScript("world-countries.js", function () { if (window.WORLD_COUNTRIES || window.WORLD_LAND) buildEarth(); else loadScript("world-land.js", buildEarth); });
-
-  // выбор страны: навели — подсветка и название; нажали — страна выделена, глобус к ней, подробно — в окне «Показ»
-  var selC = -1, selLines = null, ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _hit = new THREE.Vector3(), _sph = new THREE.Sphere();
-  function lonLatAt(mx, my) {
-    var W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
-    _ndc.set(mx / W * 2 - 1, -(my / H) * 2 + 1);
-    ray.setFromCamera(_ndc, camera);
-    earthSpin.getWorldPosition(_sph.center);
-    _sph.radius = EARTH_R * earth.scale.x * group.matrixWorld.getMaxScaleOnAxis();
-    if (!ray.ray.intersectSphere(_sph, _hit)) return null;
-    earthSpin.worldToLocal(_hit);
-    var r = _hit.length() || 1;
-    return [Math.atan2(_hit.x, _hit.z) * 180 / Math.PI, Math.asin(clamp(_hit.y / r, -1, 1)) * 180 / Math.PI];
-  }
-  var tip = document.createElement("div");
-  tip.style.cssText = "position:absolute;z-index:3;pointer-events:none;transform:translate(14px,-140%);font:400 12px var(--font,system-ui);" +
-    "color:#f0f0f0;text-shadow:0 0 6px #000,0 0 2px #000;letter-spacing:.02em;opacity:0;transition:opacity .15s;white-space:nowrap";
-  wrap.appendChild(tip);
-  var hovT = 0;
-  wrap.addEventListener("pointermove", function (e) {
-    if (e.buttons || !CTRY.length || document.body.classList.contains("wall") || e.target.closest(".mini,button,input")) {
-      earthUni.uHov.value = -9; tip.style.opacity = 0; return;
-    }
-    var now = performance.now(); if (now - hovT < 50) return; hovT = now;
-    var r0 = wrap.getBoundingClientRect(), mx = e.clientX - r0.left, my = e.clientY - r0.top, ll = lonLatAt(mx, my);
-    var ci = ll ? countryAt(ll[0], ll[1]) : -1;
-    earthUni.uHov.value = ci >= 0 ? ci : -9;
-    if (ci >= 0) { tip.textContent = CTRY[ci].n; tip.style.left = mx + "px"; tip.style.top = my + "px"; tip.style.opacity = 0.95; }
-    else tip.style.opacity = 0;
-  });
-  wrap.addEventListener("pointerleave", function () { earthUni.uHov.value = -9; tip.style.opacity = 0; });
-  function selectCountry(ci, ask) {
-    if (selLines) { dropMesh(selLines); selLines = null; }
-    selC = ci; earthUni.uSel.value = ci >= 0 ? ci : -9;
-    if (ci < 0) { look = null; dropMesh(lookRipple); lookRipple = null; return; }
-    var c = CTRY[ci];
-    selLines = new THREE.LineSegments(ringLines(c.r, EARTH_R * 1.004), lineMat("1.0, 0.5, 0.45", 0.95));
-    selLines.frustumCulled = false; earthSpin.add(selLines);
-    earthLook(c.center[0], c.center[1], 3600);                               // держим, пока страна выбрана
-    if (!ask) return;
-    var api = window.pywebview && window.pywebview.api;
-    if (!api || !api.country_show || !window.chloeShow) return;
-    window.chloeShow({ loading: true, title: c.n, quiet: true });
-    api.country_show(c.n).then(function (o) { if (selC === ci && window.chloeShow) window.chloeShow(Object.assign(o || {}, { quiet: true })); }).catch(function () {});
-  }
-  // нажатие мимо нейронов: по стране — выбрать её, по океану — снять выбор (вызывается из обработчика нажатий мозга)
-  window.chloeEarthCountry = function (mx, my) {
-    if (!CTRY.length) return false;
-    var ll = lonLatAt(mx, my); if (!ll) return false;
-    var ci = countryAt(ll[0], ll[1]);
-    if (ci < 0) { if (selC >= 0) selectCountry(-1); return false; }
-    selectCountry(ci === selC ? -1 : ci, ci !== selC);
-    return true;
-  };
-  // Python: «покажи Японию подробно» — выделить страну по названию
-  window.chloeCountry = function (name) {
-    var q = String(name || "").toLowerCase();
-    for (var i = 0; i < CTRY.length; i++) if (CTRY[i].n.toLowerCase() === q || CTRY[i].e.toLowerCase() === q) { selectCountry(i, false); return; }
-  };
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && selC >= 0) selectCountry(-1); });
-
-  // сетка широт и долгот — еле заметная, чтобы шар читался шаром
-  (function () {
-    var pos = [], STEP = 3;
-    function seg(a, b) { pos.push(a.x, a.y, a.z, b.x, b.y, b.z); }
-    for (var lon = -180; lon < 180; lon += 30)
-      for (var la = -80; la < 80; la += STEP) seg(llVec(lon, la, EARTH_R * 1.001), llVec(lon, la + STEP, EARTH_R * 1.001));
-    for (var lat = -60; lat <= 60; lat += 30)
-      for (var lo = -180; lo < 180; lo += STEP) seg(llVec(lo, lat, EARTH_R * 1.001), llVec(lo + STEP, lat, EARTH_R * 1.001));
-    var g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
-    var grid = new THREE.LineSegments(g, new THREE.ShaderMaterial({
-      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: ["varying float vA;", FACE_GLSL, "void main(){ vA = smoothstep(-0.05, 0.6, faceOf(position)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n"),
-      fragmentShader: "uniform float uBright; varying float vA; void main(){ float a = 0.11 * vA * uBright; gl_FragColor = vec4(vec3(0.75, 0.8, 0.95) * a, a); }"
-    }));
-    grid.frustumCulled = false;
-    earthSpin.add(grid);
-  })();
-
-  // события мира — метки на глобусе
-  var EV_COL = { quake: 0xe0a84a, cyclone: 0x6fb0e0, storm: 0x6fb0e0, flood: 0x4a8fe0, volcano: 0xff7777, fire: 0xff9a55,
-                 drought: 0xc9b27a, news: 0xd6d6d6, other: 0x8f8f8f };
-  var EV_NAME = { quake: "землетрясение", cyclone: "циклон", flood: "наводнение", volcano: "вулкан", fire: "пожар",
-                  drought: "засуха", storm: "шторм", news: "новость", other: "событие" };
-  var evPts = null, evList = [], evHome = null, evHomeLL = null, evLabels = [], evLoadedAt = 0, evRipples = [], evArcs = null;
-  var evLayer = document.createElement("div");
-  evLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:2";
-  wrap.appendChild(evLayer);
-
-  // волны: кольца расходятся по поверхности от места события
-  var RIPPLE_VS = ["uniform float uScale; varying vec2 vUv; varying float vA;",
-    "void main(){ vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec3 n = normalize((modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);",
-    "  vA = smoothstep(0.05, 0.35, dot(n, normalize(-c.xyz)));",
-    "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n");
-  var RIPPLE_FS = ["uniform float uTime; uniform float uBright; uniform float uSeed; uniform float uSpeed; uniform vec3 uCol; uniform float uPower; varying vec2 vUv; varying float vA;",
-    "void main(){ float r = length(vUv - 0.5) * 2.0; if (r > 1.0) discard; float a = 0.0;",
-    "  for (float k = 0.0; k < 2.5; k += 1.0) { float ph = fract(uTime * uSpeed + uSeed + k / 3.0);",
-    "    a += smoothstep(0.07, 0.0, abs(r - ph)) * (1.0 - ph) * (1.0 - ph); }",
-    "  a += smoothstep(0.16, 0.0, r) * 0.5;",
-    "  a *= vA * uBright * uPower; gl_FragColor = vec4(uCol * a, a); }"].join("\n");
-  function makeRipple(lon, lat, hex, size, power, speed) {
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-      uniforms: { uTime: common.uTime, uBright: common.uBright, uSeed: { value: Math.random() }, uSpeed: { value: speed || 0.32 },
-                  uCol: { value: new THREE.Color(hex) }, uPower: { value: power } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: RIPPLE_VS, fragmentShader: RIPPLE_FS
-    }));
-    var v = llVec(lon, lat, EARTH_R * 1.004);
-    m.position.copy(v);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.clone().normalize());
-    m.scale.setScalar(EARTH_R * size);
-    m.frustumCulled = false;
-    earthSpin.add(m);
-    return m;
-  }
-  function dropMesh(m) { if (!m) return; earthSpin.remove(m); m.geometry.dispose(); m.material.dispose(); }
-
-  // дуги от дома к важным событиям — по ним бежит огонёк
-  function buildArcs(targets) {
-    if (evArcs) { dropMesh(evArcs); evArcs = null; }
-    if (!evHome || !targets.length) return;
-    var pos = [], tt = [], sd = [], col = [], c = new THREE.Color(), a = evHome.clone().normalize(), SEG = 48;
-    targets.forEach(function (e) {
-      var b = llVec(e.lon, e.lat, 1), ang = Math.acos(clamp(a.dot(b), -1, 1));
-      if (ang < 0.02) return;                                              // совсем рядом с домом — дуга не нужна
-      var s = Math.random(), lift = 0.05 + 0.22 * ang / Math.PI, prev = null;
-      c.setHex(EV_COL[e.kind] || EV_COL.other);
-      for (var i = 0; i <= SEG; i++) {
-        var t = i / SEG, w1 = Math.sin((1 - t) * ang) / Math.sin(ang), w2 = Math.sin(t * ang) / Math.sin(ang);
-        var p = a.clone().multiplyScalar(w1).add(b.clone().multiplyScalar(w2)).normalize().multiplyScalar(EARTH_R * (1.004 + lift * Math.sin(Math.PI * t)));
-        if (prev) {
-          pos.push(prev.x, prev.y, prev.z, p.x, p.y, p.z); tt.push((i - 1) / SEG, t); sd.push(s, s);
-          col.push(c.r, c.g, c.b, c.r, c.g, c.b);
-        }
-        prev = p;
-      }
-    });
-    if (!pos.length) return;
-    var g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
-    g.setAttribute("aT", new THREE.BufferAttribute(new Float32Array(tt), 1));
-    g.setAttribute("aSeed", new THREE.BufferAttribute(new Float32Array(sd), 1));
-    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(col), 3));
-    evArcs = new THREE.LineSegments(g, new THREE.ShaderMaterial({
-      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
-      vertexShader: ["uniform float uTime; attribute float aT; attribute float aSeed; varying float vA; varying vec3 vC;", FACE_GLSL,
-        "void main(){ float head = fract(uTime * 0.22 + aSeed); float d = head - aT;",
-        "  float trail = d >= 0.0 ? smoothstep(0.3, 0.0, d) : 0.0;",
-        "  vA = (0.10 + 0.9 * trail) * smoothstep(-0.35, 0.15, faceOf(position)); vC = color;",
-        "  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"].join("\n"),
-      fragmentShader: "uniform float uBright; varying float vA; varying vec3 vC; void main(){ float a = vA * uBright * 0.8; gl_FragColor = vec4(vC * a, a); }"
-    }));
-    evArcs.frustumCulled = false;
-    earthSpin.add(evArcs);
-  }
-
-  function evBuild(data) {
-    evList = (data && data.events || []).filter(function (e) { return e.lat != null && e.lon != null; }).slice(0, 120);
-    if (evPts) { earthSpin.remove(evPts); evPts.geometry.dispose(); }
-    var pos = [], col = [], lvl = [], c = new THREE.Color();
-    evList.forEach(function (e) {
-      var v = llVec(e.lon, e.lat, EARTH_R * 1.012); pos.push(v.x, v.y, v.z);
-      c.setHex(EV_COL[e.kind] || EV_COL.other); col.push(c.r, c.g, c.b); lvl.push(e.kind === "news" ? 0.6 : Math.min(3, e.level || 1));
-    });
-    if (data && data.home && data.home.lat != null) {
-      evHomeLL = data.home;
-      evHome = llVec(data.home.lon, data.home.lat, EARTH_R * 1.012);
-      pos.push(evHome.x, evHome.y, evHome.z); col.push(1, 1, 1); lvl.push(-1);           // дом — белое кольцо
-      if (!evBuild.centered) { earthSpin.rotation.y = -data.home.lon * Math.PI / 180; evBuild.centered = true; }
-    }
-    var g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
-    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(col), 3));
-    g.setAttribute("aLvl", new THREE.BufferAttribute(new Float32Array(lvl), 1));
-    evPts = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: earthUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
-      vertexShader: [
-        "uniform float uPixel; uniform float uTime; attribute float aLvl; varying float vA; varying vec3 vC; varying float vRing;",
-        FACE_GLSL,
-        "void main(){",
-        "  vec4 mv = modelViewMatrix * vec4(position, 1.0);",
-        "  float face = smoothstep(-0.05, 0.3, faceOf(position));",
-        "  float lv = abs(aLvl); vRing = step(aLvl, -0.5);",
-        "  float pulse = lv >= 2.0 ? 0.5 + 0.5 * sin(uTime * 3.0 + position.x * 40.0) : 0.0;",     // сильные события — пульсируют
-        "  vA = face; vC = color;",
-        "  gl_PointSize = min((3.0 + 1.8 * lv + 4.0 * pulse) * uPixel * (4.5 / -mv.z), 18.0 * uPixel);",
-        "  gl_Position = projectionMatrix * mv;",
-        "}"].join("\n"),
-      fragmentShader: [
-        "uniform float uBright; varying float vA; varying vec3 vC; varying float vRing;",
-        "void main(){",
-        "  float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;",
-        "  float a = vRing > 0.5 ? smoothstep(0.08, 0.0, abs(r - 0.38)) : smoothstep(0.5, 0.0, r) + smoothstep(0.2, 0.0, r);",
-        "  a *= vA * uBright; gl_FragColor = vec4(vC * a, a);",
-        "}"].join("\n")
-    }));
-    evPts.frustumCulled = false;
-    earthSpin.add(evPts);
-    // волны — у сильных и близких событий
-    evRipples.forEach(dropMesh);
-    var strong = evList.filter(function (e) { return e.kind !== "news" && (e.level >= 2 || e.near); }).slice(0, 10);
-    evRipples = strong.map(function (e) {
-      return makeRipple(e.lon, e.lat, EV_COL[e.kind] || EV_COL.other, 0.10 + 0.05 * Math.min(3, e.level || 1), 0.55 + 0.15 * Math.min(3, e.level || 1));
-    });
-    buildArcs(strong.slice(0, 6));
-    evLabels.forEach(function (l) { l.el.remove(); });                       // подписи — у самых важных событий
-    evLabels = strong.slice(0, 8).concat(evList.filter(function (e) { return e.kind === "news"; }).slice(0, 3)).map(function (e) {
-      var el = document.createElement("div");
-      el.style.cssText = "position:absolute;transform:translate(10px,-50%);white-space:nowrap;font:400 11px var(--font,system-ui);" +
-        "letter-spacing:.02em;color:#d8d8d8;text-shadow:0 0 6px #000,0 0 2px #000;opacity:0;transition:opacity .4s;max-width:240px;" +
-        "overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:none";
-      var t = String(e.title || "");
-      el.textContent = t.length > 42 ? t.slice(0, 40) + "…" : t;
-      el.title = t;
-      el.style.borderLeft = "2px solid #" + new THREE.Color(EV_COL[e.kind] || EV_COL.other).getHexString();
-      el.style.paddingLeft = "6px";
-      el.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
-      el.addEventListener("click", function (ev) { ev.stopPropagation(); evCard(e, l.x, l.y); earthLook(e.lon, e.lat, 20); });
-      evLayer.appendChild(el);
-      var l = { el: el, e: e, v: llVec(e.lon, e.lat, EARTH_R * 1.012), x: 0, y: 0 };
-      return l;
-    });
-  }
-  function evLoad() {
-    var api = window.pywebview && window.pywebview.api && window.pywebview.api.world_get ? window.pywebview.api : null;
-    if (!api) return;
-    evLoadedAt = Date.now();
-    api.world_get(false).then(function (d) { evBuild(d); evOk = true; }).catch(function () {});
-  }
-  var evOk = false;
-  window.addEventListener("pywebviewready", function () { setTimeout(evLoad, 1500); });
-  // пока не загрузилось — пробуем каждые 5 с (мост мог подняться раньше этой страницы), потом — раз в 15 мин
-  setInterval(function () { if (!document.hidden && Date.now() - evLoadedAt > (evOk ? 15 * 60 * 1000 : 5000)) evLoad(); }, 2500);
-
-  // карточка события: что, где, когда, откуда
-  var evCardEl = document.createElement("div");
-  evCardEl.style.cssText = "position:absolute;z-index:4;width:290px;padding:12px 14px 12px 14px;background:rgba(8,8,9,.94);" +
-    "border:1px solid rgba(255,255,255,.12);color:#d8d8d8;font:400 12px/1.45 var(--font,system-ui);display:none;pointer-events:auto;" +
-    "box-shadow:0 10px 40px rgba(0,0,0,.6)";
-  evCardEl.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
-  wrap.appendChild(evCardEl);
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function agoText(ts) {
-    var s = Math.max(0, Date.now() / 1000 - (ts || 0));
-    if (!ts) return "";
-    if (s < 3600) return Math.max(1, Math.round(s / 60)) + " мин назад";
-    if (s < 86400) return Math.round(s / 3600) + " ч назад";
-    return Math.round(s / 86400) + " дн назад";
-  }
-  function evCard(e, x, y) {
-    var colr = "#" + new THREE.Color(EV_COL[e.kind] || EV_COL.other).getHexString();
-    var meta = [EV_NAME[e.kind] || "событие", agoText(e.ts), e.km != null ? (e.near ? "рядом: " : "") + e.km + " км от вас" : ""].filter(Boolean).join(" · ");
-    evCardEl.innerHTML =
-      "<div style='display:flex;justify-content:space-between;gap:8px;align-items:baseline'>" +
-      "<span style='font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:" + colr + "'>" + esc(meta) + "</span>" +
-      "<button type='button' style='background:none;border:0;color:#8a8a8a;cursor:pointer;font-size:14px;padding:0 0 0 6px' aria-label='Закрыть'>×</button></div>" +
-      "<div style='color:#f0f0f0;font-size:13px;margin:6px 0 4px'>" + esc(e.title) + "</div>" +
-      (e.detail ? "<div style='color:#a8a8a8'>" + esc(String(e.detail).slice(0, 260)) + "</div>" : "") +
-      "<div style='color:#6f6f6f;font-size:11px;margin-top:8px'>" + esc(e.source || "") +
-      " · " + Number(e.lat).toFixed(1) + "°, " + Number(e.lon).toFixed(1) + "°</div>" +
-      (e.url ? "<div style='margin-top:6px;font-size:11px;overflow-wrap:anywhere;color:#8a8a8a;user-select:text'>" + esc(e.url) + "</div>" : "");
-    evCardEl.querySelector("button").onclick = function () { evCardEl.style.display = "none"; };
-    var W = wrap.clientWidth || 1, H = wrap.clientHeight || 1;
-    evCardEl.style.display = "block";
-    evCardEl.style.left = Math.round(clamp(x + 18, 8, W - 300)) + "px";
-    evCardEl.style.top = Math.round(clamp(y - 30, 8, H - evCardEl.offsetHeight - 8)) + "px";
-  }
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") evCardEl.style.display = "none"; });
-
-  // экранная точка события и смотрит ли оно на нас
-  var _ev = new THREE.Vector3(), _evN = new THREE.Vector3(), _evC = new THREE.Vector3();
-  function evScreen(v, out) {
-    _ev.copy(v); earthSpin.localToWorld(_ev);
-    _evN.copy(v).multiplyScalar(2); earthSpin.localToWorld(_evN); _evN.sub(_ev).normalize();   // нормаль в мире
-    camera.getWorldPosition(_evC);
-    out.facing = _evN.dot(_evC.sub(_ev).normalize());
-    _ev.project(camera);
-    out.x = Math.round((_ev.x + 1) / 2 * (wrap.clientWidth || 1)); out.y = Math.round((1 - _ev.y) / 2 * (wrap.clientHeight || 1)); out.z = _ev.z;
-    return out;
-  }
-  // нажатие по мозгу: попали в метку события — карточка (вызывается из обработчика нажатий мозга)
-  window.chloeEarthPick = function (mx, my) {
-    var best = null, bestD = 14 * 14, sp = {};
-    evList.forEach(function (e) {
-      evScreen(llVec(e.lon, e.lat, EARTH_R * 1.012), sp);
-      if (sp.facing < 0.2 || sp.z > 1) return;
-      var d = (sp.x - mx) * (sp.x - mx) + (sp.y - my) * (sp.y - my);
-      if (d < bestD) { bestD = d; best = { e: e, x: sp.x, y: sp.y }; }
-    });
-    if (!best) { evCardEl.style.display = "none"; return false; }
-    evCard(best.e, best.x, best.y); earthLook(best.e.lon, best.e.lat, 20);
-    return true;
-  };
-
-  // глобус поворачивается к месту: само событие или страна/город, о которых идёт речь
-  var look = null, lookRipple = null;
-  function earthLook(lon, lat, sec) {
-    look = { lon: lon, lat: lat, until: Date.now() + (sec || 25) * 1000 };
-    dropMesh(lookRipple);
-    lookRipple = makeRipple(lon, lat, 0xffffff, 0.22, 1.1, 0.5);
-  }
-  var PLACES = [
-    ["япони", 138, 36], ["токио", 139.7, 35.7], ["кита", 104, 35], ["пекин", 116.4, 39.9], ["росси", 37.6, 55.8], ["москв", 37.6, 55.8],
-    ["сша", -98, 39], ["америк", -98, 39], ["вашингтон", -77, 38.9], ["нью-йорк", -74, 40.7], ["калифорни", -119.4, 36.8],
-    ["флорид", -81.7, 27.9], ["украин", 31, 49], ["киев", 30.5, 50.4], ["турци", 35, 39], ["стамбул", 29, 41], ["иран", 53, 32],
-    ["израил", 35, 31.5], ["палестин", 34.4, 31.4], ["газ", 34.4, 31.4], ["инди", 79, 22], ["пакистан", 70, 30], ["афганистан", 66, 34],
-    ["казахстан", 67, 48], ["узбекистан", 64, 41], ["ташкент", 69.3, 41.3], ["самарканд", 67, 39.7], ["кыргыз", 74.6, 41.2], ["киргиз", 74.6, 41.2],
-    ["таджикистан", 69, 38.8], ["туркмени", 59, 39], ["германи", 10, 51], ["берлин", 13.4, 52.5], ["франци", 2.3, 46.6], ["париж", 2.35, 48.86],
-    ["итали", 12.5, 42.8], ["испани", -3.7, 40.4], ["британи", -1.5, 52.5], ["англи", -1.5, 52.5], ["лондон", -0.13, 51.5], ["польш", 19, 52],
-    ["египет", 30, 26.8], ["египт", 30, 26.8], ["сири", 38.5, 35], ["ирак", 44, 33], ["саудов", 45, 24], ["эмират", 54, 24], ["дубай", 55.3, 25.2],
-    ["коре", 127.8, 36.5], ["вьетнам", 106, 16], ["таиланд", 101, 15], ["индонези", 117, -2], ["филиппин", 122, 12.8], ["австрали", 134, -25],
-    ["бразили", -51.9, -14.2], ["аргентин", -64, -34], ["мексик", -102.5, 23.6], ["канад", -106, 56], ["чили", -71.5, -35.7], ["перу", -75, -9.2],
-    ["нигери", 8.7, 9.1], ["эфиопи", 40.5, 9.1], ["кени", 37.9, 0.02], ["африк", 20, 5], ["исланди", -19, 65], ["греци", 22, 39.1],
-    ["норвеги", 8.5, 60.5], ["швеци", 18.6, 60.1], ["финлянди", 25.7, 61.9], ["беларус", 27.9, 53.7], ["белорус", 27.9, 53.7], ["грузи", 43.4, 42.3],
-    ["армени", 45, 40.1], ["азербайджан", 47.6, 40.1], ["монголи", 103.8, 46.9], ["тайван", 121, 23.7], ["европ", 15, 50], ["гаити", -72.3, 19],
-    ["куб", -79.5, 21.5], ["непал", 84.1, 28.4], ["бангладеш", 90.4, 23.7], ["мьянм", 96, 21.9], ["аляск", -150, 64], ["гавай", -155.5, 19.9]
-  ];
-  var STOP = { "котор": 1, "сегод": 1, "сейча": 1, "будет": 1, "очень": 1, "можно": 1, "после": 1, "около": 1, "более": 1, "через": 1,
-               "между": 1, "время": 1, "говор": 1, "смотр": 1, "давай": 1, "здесь": 1, "какой": 1, "какие": 1, "news": 1, "about": 1 };
-  function stems(text) {
-    return String(text || "").toLowerCase().replace(/ё/g, "е").split(/[^a-zа-я0-9-]+/).filter(function (w) { return w.length >= 5; })
-      .map(function (w) { return w.slice(0, 5); }).filter(function (s) { return !STOP[s]; });
-  }
-  function earthHear(text) {
-    if (!earthOn || !text) return;
-    var words = String(text).toLowerCase().replace(/ё/g, "е").split(/[^a-zа-я0-9-]+/).filter(Boolean);
-    var mine = {}; stems(text).forEach(function (s) { mine[s] = 1; });
-    var best = null, bestS = 1;                                             // 1) событие, о котором речь
-    evList.forEach(function (e) {
-      var seen = {}, s = 0;
-      stems(e.title + " " + (e.detail || "")).forEach(function (w) { if (mine[w] && !seen[w]) { seen[w] = 1; s++; } });
-      if (s > bestS) { bestS = s; best = e; }
-    });
-    if (best) { earthLook(best.lon, best.lat, 25); return; }
-    var low = " " + words.join(" ") + " ";                                   // 2) страна — по названию в любом падеже
-    for (var ci = 0; ci < CTRY.length; ci++) {
-      var nm = CTRY[ci].n.toLowerCase().replace(/ё/g, "е");
-      var hitC = nm.length <= 5 ? low.indexOf(" " + nm + " ") >= 0 : low.indexOf(" " + nm.slice(0, Math.max(5, nm.length - 2))) >= 0;
-      if (hitC) { earthLook(CTRY[ci].center[0], CTRY[ci].center[1], 25); return; }
-    }
-    for (var i = 0; i < PLACES.length; i++) {                               // 3) город или страна из своего списка
-      var p = PLACES[i], hit = p[0].length <= 4 ? words.indexOf(p[0]) >= 0 || words.some(function (w) { return w.indexOf(p[0]) === 0 && w.length <= p[0].length + 3; })
-                                                : words.some(function (w) { return w.indexOf(p[0]) === 0; });
-      if (hit) { earthLook(p[1], p[2], 25); return; }
-    }
-  }
-  window.chloeEarthHear = earthHear;
-
-  var _lk = new THREE.Vector3(), _lkP = new THREE.Vector3(), _lkU = new THREE.Vector3(), _lkQ = new THREE.Quaternion();
-  function angWrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
-  function earthUpdate(dt) {
-    earth.scale.copy(shell.scale);                                          // дышит вместе с мозгом
-    if (look && Date.now() > look.until) { look = null; dropMesh(lookRipple); lookRipple = null; }
-    if (look) {
-      // место должно смотреть прямо в камеру: ищем наклон t (вокруг x) и поворот s (вокруг y), при которых
-      // Rx(t)·Ry(s)·p = d, где d — направление на камеру в системе родителя шара
-      camera.getWorldPosition(_lk); earth.parent.worldToLocal(_lk); _lk.sub(earth.position).normalize();
-      earth.parent.getWorldQuaternion(_lkQ); _lkU.set(0, 1, 0).applyQuaternion(_lkQ.invert());   // «вверх» экрана в системе шара
-      _lk.addScaledVector(_lkU, 0.5).normalize();                            // место — чуть выше ядра, чтобы ядро его не закрывало
-      _lkP.copy(llVec(look.lon, look.lat, 1));
-      var R = Math.hypot(_lk.y, _lk.z) || 1e-6, phi = Math.atan2(_lk.z, _lk.y), ac = Math.acos(clamp(_lkP.y / R, -1, 1));
-      // из двух решений берём то, где север остаётся наверху (наклон не больше ~80°), — шар не переворачивается
-      var cands = [angWrap(phi - ac), angWrap(phi + ac)].filter(function (t) { return Math.abs(t) < 1.4; });
-      var tilt = cands.length ? cands.reduce(function (a, b) { return Math.abs(a - earth.rotation.x) <= Math.abs(b - earth.rotation.x) ? a : b; })
-                              : clamp(angWrap(phi - ac), -1.4, 1.4);
-      var qx = _lk.x, qz = -_lk.y * Math.sin(tilt) + _lk.z * Math.cos(tilt);
-      var want = Math.atan2(qx, qz) - Math.atan2(_lkP.x, _lkP.z);
-      earthSpin.rotation.y += angWrap(want - earthSpin.rotation.y) * Math.min(1, dt * 2.2);
-      earth.rotation.x += (tilt - earth.rotation.x) * Math.min(1, dt * 2.2);
-    } else {
-      earthSpin.rotation.y += dt * 0.06;
-      earth.rotation.x += (EARTH_TILT - earth.rotation.x) * Math.min(1, dt * 0.8);
-    }
-    if (!evLabels.length) return;
-    var clean = document.body.classList.contains("clean"), sp = {};
-    evLabels.forEach(function (l) {
-      evScreen(l.v, sp);
-      l.show = !clean && sp.facing > 0.25 && sp.z < 1;
-      l.x = sp.x; l.y = sp.y;
-    });
-    var taken = [];                                                          // подписи не налезают друг на друга
-    evLabels.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (l) {
-      var y = l.y;
-      if (l.show) {
-        for (var k = 0; k < taken.length; k++) {
-          var o = taken[k];
-          if (Math.abs(o.x - l.x) < 230 && Math.abs(o.y - y) < 15) { y = o.y + 15; k = -1; }
-        }
-        taken.push({ x: l.x, y: y });
-      }
-      l.el.style.left = l.x + "px"; l.el.style.top = y + "px";
-      l.el.style.opacity = l.show ? 0.9 : 0;
-      l.el.style.pointerEvents = l.show ? "auto" : "none";
-    });
-  }
 
   // импульсы: ядро → кора
   var SPARKS = 28, sparkPos = new Float32Array(SPARKS * 3), sparkA = new Float32Array(SPARKS), sparks = [], nextSpark = 0;
@@ -1565,7 +1002,7 @@
   sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
   sparkGeo.setAttribute("aA", new THREE.BufferAttribute(sparkA, 1));
   var sparkPts = new THREE.Points(sparkGeo, new THREE.ShaderMaterial({
-    uniforms: { uPixel: common.uPixel, uColor: { value: new THREE.Color(0xffb0b0) } },
+    uniforms: { uPixel: common.uPixel, uColor: { value: new THREE.Color(0xf0f0f0) } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: "uniform float uPixel; attribute float aA; varying float vA; void main(){ vA = aA; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = min(5.0 * uPixel * (4.5 / -mv.z), 14.0 * uPixel) * step(0.01, aA); gl_Position = projectionMatrix * mv; }",
     fragmentShader: "uniform vec3 uColor; varying float vA; void main(){ float r = length(gl_PointCoord-0.5); if (r>0.5) discard; float a = smoothstep(0.5,0.0,r)*vA; gl_FragColor = vec4(uColor*a, a); }"
@@ -1607,7 +1044,6 @@
     coreOrb.scale.setScalar((1 + 0.07 * beat + 0.12 * coreUni.uAct.value) * (1 - 0.2 * mood.sleep));
     coreLens.scale.setScalar(1 + 0.025 * beat + 0.05 * coreUni.uAct.value);
     coreOrb.rotation.y += dt * 0.25; coreOrb.rotation.x += dt * 0.11;
-    if (earthOn) earthUpdate(dt);
     // импульсы к коре: в покое редко, когда думает или говорит — часто
     if (t > nextSpark && !document.hidden) {
       launchSpark(t);
@@ -1671,7 +1107,7 @@
       "  float r = length(gl_PointCoord - 0.5);",
       "  if (r > 0.5) discard;",
       "  float a = smoothstep(0.5, 0.0, r) * vA;",
-      "  gl_FragColor = vec4(vec3(0.42, 0.6, 0.78) * a, a);",
+      "  gl_FragColor = vec4(vec3(0.62) * a, a);",
       "}"
     ].join("\n")
   }));
@@ -2951,7 +2387,7 @@
       "<b>" + escapeHtml(n.name) + "</b> · " + (n.world ? n.world.toLowerCase() + " из вашего мира" : n.type === "memory" ? "память" : "навык") +
       " · зона «" + escapeHtml(n.zone) + "»<br>" +
       (n.lastMs ? "Последний раз: " + fmtDate(n.lastMs) + "<br>" : "") +
-      (scarPct ? "<span style='color:#E05555'>След ошибок: " + scarPct + "% — сойдёт, когда навык снова поработает без ошибок</span><br>" : "") +
+      (scarPct ? "<span style='color:#FFFFFF'>След ошибок: " + scarPct + "% — сойдёт, когда навык снова поработает без ошибок</span><br>" : "") +
       escapeHtml(n.desc) + "<br>" +
       "Сила: " + pct + "%<span class='bar'><i style='width:" + pct + "%'></i></span><br>" +
       "Появился: " + fmtDate(n.bornMs) + " · Использован: " + n.uses + " раз" + (n.errors ? " · Ошибок: " + n.errors : "") + "<br>" +
@@ -3142,7 +2578,7 @@
     var kinds = { heard: "Просьба", said: "Ответ Chloe", tool: "Действие", confirm: "Подтверждение", memory: "Изменение памяти", stop: "Перебили", brain: "Мышление", files: "Отмена изменения" };
     var h = "<span class='close' id='jClose'>✕</span><button class='small' id='jBack'>← Журнал</button><div class='jDetail'>" +
       "<b>" + escapeHtml(kinds[e.kind] || e.kind) + "</b> · " + escapeHtml(e.skill || "") + " · " + jDay(e.ts).toLowerCase() + " в " + jTime(e.ts) +
-      (e.ok ? "" : " · <span style='color:#E05555'>не удалось</span>") + "<br>" + escapeHtml(e.title);
+      (e.ok ? "" : " · <span style='color:#FFFFFF'>не удалось</span>") + "<br>" + escapeHtml(e.title);
     if (e.kind === "tool") {
       h += "<h4>Инструмент</h4>" + escapeHtml(d.tool || "") + (d.seconds != null ? " · " + d.seconds + " с" : "");
       h += "<h4>Что передано</h4><pre>" + escapeHtml(JSON.stringify(d.args || {}, null, 2)) + "</pre>";
@@ -3454,7 +2890,7 @@
     });
     if (!m.vault.length) h.push("<div class='row'><span style='color:#8A8A8A'>пока пусто</span></div>");
     h.push("<div class='vault'><input id='vaultPath' placeholder='~/Личное — путь к папке'><button class='small' id='vaultAdd'>сделать приватной</button>" +
-           "<div id='vaultErr' style='color:#FF7777'></div></div>");
+           "<div id='vaultErr' style='color:#FFFFFF'></div></div>");
     accessPanel.innerHTML = h.join("");
     document.getElementById("aClose").onclick = window.closeAccess;
     var api = aApi();
@@ -3504,45 +2940,14 @@
     var back = document.getElementById("prBack");
     if (back) back.onclick = function () { projName = null; loadProjects(); };
   }
-  // большие цели: дерево «цель → этапы → шаги», галочка — шаг сделан
-  var goalsData = null, goalOpen = {};
-  function goalHtml(g) {
-    var open = goalOpen[g.id] !== false, h = "<div class='goal'><div class='gh' data-goal='" + g.id + "'><span class='t'>" + escapeHtml(g.title) +
-      "</span><span class='d'>" + g.progress + "%" + (g.deadline ? " · до " + escapeHtml(g.deadline) : "") + (g.status === "paused" ? " · пауза" : "") + "</span></div>" +
-      "<div class='bar'><i style='width:" + g.progress + "%'></i></div>";
-    if (g.next) h += "<div class='nx'>дальше: " + escapeHtml(g.next.step) + "</div>";
-    if (open) g.stages.forEach(function (st) {
-      var stDone = st.done_n === st.total_n;
-      h += "<div class='gs" + (stDone ? " done" : "") + "'>" + (st.steps.length ? "<span class='m'>" + st.done_n + "/" + st.total_n + "</span>" :
-           "<input type='checkbox' data-step='" + st.id + "'" + (stDone ? " checked" : "") + ">") + escapeHtml(st.title) + "</div>";
-      st.steps.forEach(function (x) {
-        h += "<label class='gx" + (x.status === "done" ? " done" : "") + "'><input type='checkbox' data-step='" + x.id + "'" + (x.status === "done" ? " checked" : "") + ">" + escapeHtml(x.title) + "</label>";
-      });
-    });
-    return h + "</div>";
-  }
-  function wireGoals() {
-    projPanel.querySelectorAll("[data-goal]").forEach(function (el) {
-      el.onclick = function () { var id = +el.getAttribute("data-goal"); goalOpen[id] = goalOpen[id] === false; loadProjects(); };
-    });
-    projPanel.querySelectorAll("input[data-step]").forEach(function (cb) {
-      cb.onchange = function () { pApi().goal_step_set(+cb.getAttribute("data-step"), cb.checked ? "done" : "todo").then(loadProjects); };
-    });
-  }
   window.chloeOpenProject = function (name) { projName = name; loadProjects(); };   // из мини-окна «Проекты»
   function loadProjects() {
     var api = pApi(); if (!api) return;
     if (projName) { api.project_get(projName).then(renderProject); return; }
-    if (api.goals_list) api.goals_list().then(function (g) { var was = JSON.stringify(goalsData); goalsData = g; if (was !== JSON.stringify(g) && projOpen && !projName) loadProjects(); }).catch(function () {});
     api.projects_list().then(function (list) {
       if (!projOpen) return;
       var h = [pHead("Проекты", false), "<div style='color:#8A8A8A'>Задачи, решения и цели. Голосом: «Хлоя, продолжим проект…» — " +
                "она соберёт картину (с git и документами) и предложит следующий шаг.</div>"];
-      if (goalsData && goalsData.length) {
-        h.push("<h4>Большие цели</h4>");
-        goalsData.forEach(function (g) { h.push(goalHtml(g)); });
-        h.push("<h4>Проекты</h4>");
-      }
       list.forEach(function (p) {
         h.push("<div class='prow' data-p='" + escapeHtml(p.name) + "'><span class='t'>" + escapeHtml(p.name) + "</span><span class='d'>" +
                (p.doing ? p.doing + " в работе · " : "") + p.todo + " сделать · " + p.done + " готово</span></div>");
@@ -3552,7 +2957,6 @@
              "<button class='small' id='prCreate'>создать</button>");
       projPanel.innerHTML = h.join("");
       pWire();
-      wireGoals();
       projPanel.querySelectorAll(".prow").forEach(function (r) {
         r.onclick = function () { projName = r.getAttribute("data-p"); loadProjects(); };
       });
@@ -3625,283 +3029,8 @@
   };
 
 
-  // =======================================================
-  // 14б. СВЯЗИ: история (Timeline) и граф знаний
-  var linksPanel = document.getElementById("linksPanel"), linksBtn = document.getElementById("linksBtn"), linksOpen = false;
-  var lTab = "time", lNode = null, lTrail = [];
-  var L_TYPE = { project: "проект", bigoal: "цель", gstep: "этап", task: "задача", decision: "решение", idea: "идея", goal: "цель", doc: "документ", memory: "память" };
-  window.closeLinks = function () { linksOpen = false; linksBtn.classList.remove("on"); linksPanel.style.display = "none"; };
-  function lApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.graph_overview ? window.pywebview.api : null; }
-  function lHead() {
-    return "<span class='close' id='lkClose'>✕</span><b>Связи</b>" +
-      "<div class='tabs'><span data-tab='time' class='" + (lTab === "time" ? "on" : "") + "'>История</span>" +
-      "<span data-tab='graph' class='" + (lTab === "graph" ? "on" : "") + "'>Граф</span></div>";
-  }
-  function lRow(n, extra) {
-    return "<div class='lrow' data-id='" + escapeHtml(n.id) + "'><span class='k'>" + (L_TYPE[n.type] || n.type) + "</span><span class='t'>" +
-      escapeHtml(n.title) + "</span>" + (extra || "<span></span>") + "</div>";
-  }
-  function lWire() {
-    document.getElementById("lkClose").onclick = window.closeLinks;
-    linksPanel.querySelectorAll(".tabs span").forEach(function (t) {
-      t.onclick = function () { lTab = t.getAttribute("data-tab"); lNode = null; lTrail = []; loadLinks(); };
-    });
-    linksPanel.querySelectorAll("[data-id]").forEach(function (r) {
-      r.onclick = function (e) {
-        if (e.target.classList && e.target.classList.contains("x")) return;
-        if (lNode) lTrail.push(lNode);
-        lTab = "graph"; lNode = r.getAttribute("data-id"); loadLinks();
-      };
-    });
-  }
-  function lDate(ts) { var d = new Date(ts * 1000); return ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + d.getFullYear(); }
-  function lTime(ts) { var d = new Date(ts * 1000); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function renderTimeline(ev, h) {
-    var day = null;
-    if (!ev.length) h.push("<div style='color:#8A8A8A'>Истории пока нет.</div>");
-    ev.forEach(function (e) {
-      var d = lDate(e.ts);
-      if (d !== day) { day = d; h.push("<div class='day'>" + d + "</div>"); }
-      h.push("<div class='lrow' data-id='" + escapeHtml(e.id) + "'><span class='k'>" + lTime(e.ts) + "</span><span class='t'>" +
-             escapeHtml(e.title) + "</span><span></span><span class='w'>" + escapeHtml(e.what) + "</span></div>");
-    });
-  }
-  function radial(node, near) {
-    var W = 320, H = 230, cx = W / 2, cy = H / 2, R = 88, list = near.slice(0, 14), o = [];
-    list.forEach(function (x, i) {
-      var a = -Math.PI / 2 + i * 2 * Math.PI / list.length, px = cx + R * Math.cos(a), py = cy + R * Math.sin(a);
-      o.push("<line class='" + x.kind + "' x1='" + cx + "' y1='" + cy + "' x2='" + px.toFixed(1) + "' y2='" + py.toFixed(1) + "'/>");
-      o.push("<circle class='" + x.type + "' data-id='" + escapeHtml(x.id) + "' cx='" + px.toFixed(1) + "' cy='" + py.toFixed(1) + "' r='5'><title>" +
-             escapeHtml((L_TYPE[x.type] || x.type) + ": " + x.title) + "</title></circle>");
-      var tx = px + (Math.cos(a) > 0.2 ? 8 : Math.cos(a) < -0.2 ? -8 : 0), anchor = Math.cos(a) > 0.2 ? "start" : Math.cos(a) < -0.2 ? "end" : "middle";
-      o.push("<text x='" + tx.toFixed(1) + "' y='" + (py + (Math.sin(a) > 0.5 ? 14 : Math.sin(a) < -0.5 ? -9 : 3)).toFixed(1) + "' text-anchor='" + anchor + "'>" +
-             escapeHtml(x.title.slice(0, 16)) + "</text>");
-    });
-    o.push("<circle class='c' cx='" + cx + "' cy='" + cy + "' r='8'/>");
-    return "<svg viewBox='0 0 " + W + " " + H + "'>" + o.join("") + "</svg>";
-  }
-  function loadLinks() {
-    var api = lApi(); if (!api || !linksOpen) return;
-    if (lTab === "time" && !lNode) {
-      api.graph_timeline("", 0).then(function (ev) {
-        var h = [lHead(), "<div style='color:#8A8A8A'>Что и когда появилось: задачи, решения, идеи, документы, воспоминания. Нажмите на запись — её связи.</div>"];
-        renderTimeline(ev, h);
-        linksPanel.innerHTML = h.join(""); lWire();
-      });
-      return;
-    }
-    if (!lNode) {
-      api.graph_overview().then(function (ov) {
-        var st = ov.stats, h = [lHead(), "<div style='color:#8A8A8A'>" + st.nodes + " объектов · " + st.edges + " связей (" +
-          (st.kinds.auto || 0) + " найдены сами, " + (st.kinds.manual || 0) + " вручную). Голосом: «что связано с…», «свяжи … с …».</div>",
-          "<input id='lkFind' placeholder='найти: слово из названия'>", "<div id='lkFound'></div>", "<h4>Проекты</h4>"];
-        ov.projects.forEach(function (n) { h.push(lRow(n)); });
-        h.push("<h4>Самые связанные</h4>");
-        ov.hubs.forEach(function (n) { h.push(lRow(n, "<span class='k'>" + n.links + "</span>")); });
-        linksPanel.innerHTML = h.join(""); lWire();
-        var inp = document.getElementById("lkFind"), timer = null;
-        inp.oninput = function () {
-          clearTimeout(timer);
-          timer = setTimeout(function () {
-            var q = inp.value.trim(), box = document.getElementById("lkFound");
-            if (!q) { box.innerHTML = ""; return; }
-            api.graph_search(q).then(function (list) {
-              box.innerHTML = list.length ? list.map(function (n) { return lRow(n); }).join("") : "<div style='color:#8A8A8A'>не найдено</div>";
-              lWire();
-            });
-          }, 250);
-        };
-      });
-      return;
-    }
-    api.graph_node(lNode).then(function (r) {
-      if (!r) { lNode = null; loadLinks(); return; }
-      var n = r.node, h = [lHead(), "<span class='back' id='lkBack'>← назад</span><br><span class='k' style='color:#8A8A8A;font-size:11px;letter-spacing:.06em'>" +
-        (L_TYPE[n.type] || n.type).toUpperCase() + (n.ts ? " · " + lDate(n.ts) : "") + (n.status ? " · " + n.status : "") + "</span><br><b>" + escapeHtml(n.title) + "</b>"];
-      if (n.text && n.text !== n.title) h.push("<div class='body'>" + escapeHtml(n.text.slice(0, 900)) + "</div>");
-      if (n.path) h.push("<div style='color:#8A8A8A;font-size:12px'>источник: " + escapeHtml(n.path) + "</div>");
-      if (r.near.length) h.push(radial(n, r.near));
-      h.push("<h4>Связи (" + r.near.length + ")</h4>");
-      if (!r.near.length) h.push("<div style='color:#8A8A8A'>связей пока нет — скажите «Хлоя, свяжи это с…»</div>");
-      r.near.forEach(function (x) {
-        h.push("<div class='lrow' data-id='" + escapeHtml(x.id) + "'><span class='k'>" + (L_TYPE[x.type] || x.type) + "</span><span class='t'>" + escapeHtml(x.title) +
-               "</span>" + (x.kind !== "project" ? "<span class='x' data-x='" + escapeHtml(x.id) + "' title='убрать связь'>×</span>" : "<span></span>") +
-               "<span class='w'>" + escapeHtml(x.why) + "</span></div>");
-      });
-      linksPanel.innerHTML = h.join(""); lWire();
-      document.getElementById("lkBack").onclick = function () { lNode = lTrail.pop() || null; loadLinks(); };
-      linksPanel.querySelectorAll("svg circle[data-id]").forEach(function (c) {
-        c.onclick = function () { lTrail.push(lNode); lNode = c.getAttribute("data-id"); loadLinks(); };
-      });
-      linksPanel.querySelectorAll(".x").forEach(function (b) {
-        b.onclick = function (e) { e.stopPropagation(); api.graph_unlink(lNode, b.getAttribute("data-x")).then(loadLinks); };
-      });
-    });
-  }
-  linksBtn.onclick = function () {
-    touch();
-    if (linksOpen) { window.closeLinks(); return; }
-    if (!lApi()) return;
-    info.style.display = "none"; selected = null;
-    if (statsOpen) toggleStats(false);
-    closeJournal(); closeMemory(); closeFiles(); if (phonePanel) closePhone(); if (window.closeAccess) window.closeAccess(); window.closeProjects(); if (window.closeWorld) window.closeWorld(); if (window.closeActions) window.closeActions(); if (window.closeConn) window.closeConn(); if (window.closePics) window.closePics(); if (window.closeConn) window.closeConn(); if (window.closePics) window.closePics();
-    linksOpen = true; linksBtn.classList.add("on");
-    linksPanel.style.display = "block";
-    linksPanel.innerHTML = "<span class='close' id='lkClose'>✕</span><b>Связи</b><br>Загружаю…";
-    document.getElementById("lkClose").onclick = window.closeLinks;
-    loadLinks();
-  };
-
-
-  // =======================================================
-  // 14в. МИР: глобус событий, рынки, киберугрозы
-  var worldPanel = document.getElementById("worldPanel"), worldBtn = document.getElementById("worldBtn"), worldOpen = false;
-  var wData = null, wRot = { lon: 69, lat: 30 }, wSel = null, wHide = {}, wLandAsked = false, wPts = [];
-  var W_KIND = { quake: ["землетрясения", "#e0a84a"], cyclone: ["циклоны", "#6fb0e0"], storm: ["штормы", "#6fb0e0"], flood: ["наводнения", "#4a8fe0"],
-                 volcano: ["вулканы", "#ff7777"], fire: ["пожары", "#ff9a55"], drought: ["засухи", "#c9b27a"], news: ["новости", "#d6d6d6"], other: ["другое", "#8f8f8f"] };
-  window.closeWorld = function () { worldOpen = false; worldBtn.classList.remove("on"); worldPanel.style.display = "none"; };
-  function wApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.world_get ? window.pywebview.api : null; }
-  function wAgo(ts) { var m = Math.max(1, Math.round((Date.now() / 1000 - ts) / 60)); return m < 60 ? m + " мин назад" : m < 2880 ? Math.floor(m / 60) + " ч назад" : Math.floor(m / 1440) + " дн назад"; }
-  function wProject(lon, lat, R, cx, cy) {
-    var l = (lon - wRot.lon) * Math.PI / 180, p = lat * Math.PI / 180, p0 = wRot.lat * Math.PI / 180;
-    var cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l);
-    return { x: cx + R * Math.cos(p) * Math.sin(l), y: cy - R * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l)), v: cosc > 0 };
-  }
-  function wShown() { return (wData ? wData.events : []).filter(function (e) { return !wHide[e.kind]; }); }
-  function drawGlobe() {
-    var cv = document.getElementById("wGlobe"); if (!cv) return;
-    var dpr = window.devicePixelRatio || 1, size = cv.clientWidth || 300;
-    cv.style.height = size + "px";                                             // квадрат: иначе глобус вытягивается
-    if (cv.width !== Math.round(size * dpr)) { cv.width = cv.height = Math.round(size * dpr); }
-    var g = cv.getContext("2d"), cx = cv.width / 2, cy = cv.height / 2, R = cv.width / 2 - 6 * dpr;
-    g.clearRect(0, 0, cv.width, cv.height);
-    g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.fillStyle = "#0d0d0d"; g.fill(); g.strokeStyle = "#2a2a2a"; g.lineWidth = dpr; g.stroke();
-    g.strokeStyle = "#1c1c1c"; g.lineWidth = dpr * 0.7;                       // сетка
-    var a, b, q, pen;
-    for (a = -60; a <= 60; a += 30) { g.beginPath(); pen = false; for (b = -180; b <= 180; b += 6) { q = wProject(b, a, R, cx, cy); if (q.v) { pen ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); pen = true; } else pen = false; } g.stroke(); }
-    for (a = -180; a < 180; a += 30) { g.beginPath(); pen = false; for (b = -90; b <= 90; b += 6) { q = wProject(a, b, R, cx, cy); if (q.v) { pen ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); pen = true; } else pen = false; } g.stroke(); }
-    if (window.WORLD_LAND) {                                                  // берега
-      g.strokeStyle = "#6a6a6a"; g.lineWidth = dpr * 0.9;
-      window.WORLD_LAND.forEach(function (line) {
-        g.beginPath(); pen = false;
-        for (var i = 0; i < line.length; i++) { q = wProject(line[i][0], line[i][1], R, cx, cy); if (q.v) { pen ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); pen = true; } else pen = false; }
-        g.stroke();
-      });
-    }
-    if (wData && wData.home && wData.home.lat != null) {                      // дом
-      q = wProject(wData.home.lon, wData.home.lat, R, cx, cy);
-      if (q.v) { g.strokeStyle = "#ffffff"; g.lineWidth = dpr; g.beginPath(); g.arc(q.x, q.y, 5 * dpr, 0, 2 * Math.PI); g.stroke(); }
-    }
-    wPts = [];
-    wShown().slice().reverse().forEach(function (e) {
-      q = wProject(e.lon, e.lat, R, cx, cy); if (!q.v) return;
-      var r = (e.kind === "news" ? 3 : 2.5 + e.level * 1.5) * dpr, col = (W_KIND[e.kind] || W_KIND.other)[1], sel = wSel === e;
-      if (e.level >= 2 || sel) { g.beginPath(); g.arc(q.x, q.y, r + 4 * dpr, 0, 2 * Math.PI); g.strokeStyle = sel ? "#ffffff" : col; g.globalAlpha = sel ? 1 : 0.5; g.lineWidth = dpr; g.stroke(); g.globalAlpha = 1; }
-      g.beginPath(); g.arc(q.x, q.y, r, 0, 2 * Math.PI); g.fillStyle = col; g.globalAlpha = 0.9; g.fill(); g.globalAlpha = 1;
-      wPts.push({ x: q.x / dpr, y: q.y / dpr, e: e });
-    });
-  }
-  function renderWorld() {
-    if (!worldOpen) return;
-    var h = ["<span class='close' id='wClose'>✕</span><b>Мир</b>"];
-    if (!wData) { worldPanel.innerHTML = h.join("") + "<br>Собираю картину мира…"; document.getElementById("wClose").onclick = window.closeWorld; return; }
-    var d = new Date(wData.at * 1000), kinds = {};
-    wData.events.forEach(function (e) { kinds[e.kind] = (kinds[e.kind] || 0) + 1; });
-    h.push("<div style='color:#8A8A8A'>Открытые источники, обновлено " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) +
-           ". Крутите глобус мышью; точка — событие. <span class='chip' id='wFresh'>обновить</span></div>");
-    if (wData.failed && wData.failed.length) h.push("<div style='color:#e0a84a;font-size:12px'>не ответили: " + escapeHtml(wData.failed.join(", ")) + "</div>");
-    h.push("<canvas id='wGlobe'></canvas><div class='chips'>");
-    Object.keys(kinds).forEach(function (k) {
-      var info = W_KIND[k] || W_KIND.other;
-      h.push("<span class='chip" + (wHide[k] ? "" : " on") + "' data-kind='" + k + "'><i style='background:" + info[1] + "'></i>" + info[0] + " " + kinds[k] + "</span>");
-    });
-    h.push("</div><div id='wList'></div>");
-    if (wData.markets && wData.markets.length) {
-      h.push("<h4>Рынки</h4>");
-      wData.markets.forEach(function (m) {
-        var ch = m.change_pct != null ? m.change_pct : m.change, up = ch >= 0;
-        h.push("<div class='mk'><span>" + escapeHtml(m.name) + "</span><span>" + (m.unit === "$" ? "$" : "") + Number(m.value).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) +
-               "</span><span class='" + (up ? "up" : "dn") + "'>" + (up ? "+" : "") + ch + (m.change_pct != null ? " %" : "") + "</span></div>");
-      });
-    }
-    if (wData.cyber && wData.cyber.length) {
-      h.push("<h4>Киберугрозы за неделю (" + wData.cyber.length + ")</h4><div style='color:#8A8A8A;font-size:12px'>уязвимости, которые уже используют в атаках — CISA KEV</div>");
-      wData.cyber.slice(0, 8).forEach(function (v) {
-        h.push("<div class='wrow' style='cursor:default'><i style='background:" + (v.ransomware ? "#ff7777" : "#8f8f8f") + "'></i><span><span class='t'>" + escapeHtml(v.product) +
-               "</span><br><span class='w'>" + escapeHtml(v.title) + " · " + escapeHtml(v.id) + " · " + escapeHtml(v.added) + (v.ransomware ? " · вымогатели" : "") + "</span></span></div>");
-      });
-    }
-    h.push("<h4>Источники</h4><div class='chips'>");
-    Object.keys(wData.sources || {}).forEach(function (k) {
-      h.push("<span class='chip" + (wData.sources[k] ? " on" : "") + "' data-src='" + k + "'>" + ({ quakes: "землетрясения", disasters: "бедствия", nature: "природа", news: "новости", markets: "рынки", cyber: "киберугрозы" }[k] || k) + "</span>");
-    });
-    h.push("</div>");
-    worldPanel.innerHTML = h.join("");
-    document.getElementById("wClose").onclick = window.closeWorld;
-    document.getElementById("wFresh").onclick = function () { loadWorld(true); };
-    worldPanel.querySelectorAll("[data-kind]").forEach(function (c) { c.onclick = function () { var k = c.getAttribute("data-kind"); wHide[k] = !wHide[k]; renderWorld(); }; });
-    worldPanel.querySelectorAll("[data-src]").forEach(function (c) {
-      c.onclick = function () { var k = c.getAttribute("data-src"); wApi().world_source(k, !wData.sources[k]).then(function (r) { wData = r; renderWorld(); }); };
-    });
-    renderWorldList();
-    var cv = document.getElementById("wGlobe"), drag = null, moved = false;
-    cv.onpointerdown = function (e) { drag = { x: e.clientX, y: e.clientY, lon: wRot.lon, lat: wRot.lat }; moved = false; cv.setPointerCapture(e.pointerId); };
-    cv.onpointermove = function (e) {
-      if (!drag) return;
-      var k = 180 / cv.clientWidth;
-      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 3) moved = true;
-      wRot.lon = drag.lon - (e.clientX - drag.x) * k; wRot.lat = Math.max(-85, Math.min(85, drag.lat + (e.clientY - drag.y) * k));
-      drawGlobe();
-    };
-    cv.onpointerup = function (e) {
-      drag = null;
-      if (moved) return;
-      var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 14;
-      wPts.forEach(function (p) { var dd = Math.hypot(p.x - x, p.y - y); if (dd < bd) { bd = dd; best = p.e; } });
-      wSel = best; drawGlobe(); renderWorldList();
-    };
-    if (!window.WORLD_LAND && !wLandAsked) {
-      wLandAsked = true;
-      var sc = document.createElement("script"); sc.src = "world-land.js"; sc.onload = drawGlobe; document.head.appendChild(sc);
-    }
-    drawGlobe();
-  }
-  function renderWorldList() {
-    var box = document.getElementById("wList"); if (!box) return;
-    var list = wShown().filter(function (e) { return e.kind !== "news" || true; });
-    if (wSel) list = [wSel].concat(list.filter(function (e) { return e !== wSel; }));
-    box.innerHTML = "<h4>" + (wSel ? "Выбрано и остальные" : "События") + " (" + list.length + ")</h4>" + list.slice(0, 40).map(function (e, i) {
-      var info = W_KIND[e.kind] || W_KIND.other;
-      return "<div class='wrow" + (e === wSel ? " sel" : "") + "' data-i='" + i + "'><i style='background:" + info[1] + "'></i><span><span class='t'>" + escapeHtml(e.title) +
-        "</span><br><span class='w'>" + escapeHtml(e.source) + " · " + wAgo(e.ts) + (e.near ? " · " + e.km + " км от вас" : "") + (e.detail ? " · " + escapeHtml(e.detail) : "") +
-        (e.level >= 3 ? " · высокая тревога" : e.level === 2 ? " · повышенная" : "") + "</span></span></div>";
-    }).join("");
-    box.querySelectorAll(".wrow").forEach(function (r) {
-      r.onclick = function () { wSel = list[+r.getAttribute("data-i")]; wRot.lon = wSel.lon; wRot.lat = Math.max(-85, Math.min(85, wSel.lat)); drawGlobe(); renderWorldList(); };
-    });
-  }
-  function loadWorld(fresh) {
-    var api = wApi(); if (!api) return;
-    if (fresh) { wData = null; renderWorld(); }
-    api.world_get(!!fresh).then(function (r) {
-      wData = r; wSel = null;
-      if (r.home && r.home.lat != null && !loadWorld.centered) { wRot.lon = r.home.lon; wRot.lat = Math.min(60, r.home.lat); loadWorld.centered = true; }
-      renderWorld();
-    }).catch(function () { worldPanel.innerHTML = "<span class='close' id='wClose'>✕</span><b>Мир</b><br>Не получилось собрать картину мира."; document.getElementById("wClose").onclick = window.closeWorld; });
-  }
-  worldBtn.onclick = function () {
-    touch();
-    if (worldOpen) { window.closeWorld(); return; }
-    if (!wApi()) return;
-    info.style.display = "none"; selected = null;
-    if (statsOpen) toggleStats(false);
-    closeJournal(); closeMemory(); closeFiles(); if (phonePanel) closePhone(); if (window.closeAccess) window.closeAccess(); window.closeProjects(); window.closeLinks(); if (window.closeActions) window.closeActions(); if (window.closeConn) window.closeConn(); if (window.closePics) window.closePics(); if (window.closePics) window.closePics();
-    worldOpen = true; worldBtn.classList.add("on");
-    worldPanel.style.display = "block";
-    renderWorld(); loadWorld(false);
-  };
-
-
+  window.closeLinks = function () {};   // панель «Связи» убрана; другие панели по-прежнему её «закрывают»
+  window.closeWorld = function () {};   // панель «Мир» с глобусом убрана; другие панели по-прежнему её «закрывают»
   // =======================================================
   // 14г. ДЕЙСТВИЯ (Action Center) и безопасный режим
   var actionsPanel = document.getElementById("actionsPanel"), actionsBtn = document.getElementById("actionsBtn"), actionsOpen = false;
@@ -3922,16 +3051,6 @@
     h.push("<h4>Сейчас</h4>");
     h.push(o.now.length ? o.now.map(function (x) { return "<div class='arow'><span class='k'>" + acTime(x.since) + "</span><span class='t'>" + escapeHtml(x.what) + "</span><span></span></div>"; }).join("")
                         : "<div style='color:#8A8A8A'>ничего не выполняю</div>");
-    var pr = o.proactive || { tips: [], modes: {} };
-    h.push("<h4>Подсказки</h4><div class='modes'>" + Object.keys(pr.modes || {}).map(function (k) {
-      return "<span data-mode='" + k + "' class='" + (pr.mode === k ? "on" : "") + "'>" + escapeHtml(pr.modes[k]) + "</span>"; }).join("") + "</div>");
-    if (pr.mode === "silent") h.push("<div style='color:#8A8A8A'>сама ничего не предлагаю</div>");
-    else if (!pr.tips.length) h.push("<div style='color:#8A8A8A'>предложить нечего — всё в порядке</div>");
-    else pr.tips.forEach(function (t) {
-      h.push("<div class='arow'><span class='k'>" + (t.priority === 1 ? "важно" : "") + "</span><span class='t'>" + escapeHtml(t.text) + "</span>" +
-             "<button data-tip='" + escapeHtml(t.key) + "'>не надо</button><span class='w'>" + escapeHtml(t.why) + " · " + escapeHtml(t.source) +
-             (t.say ? " · скажите «" + escapeHtml(t.say) + "»" : "") + "</span></div>");
-    });
     h.push("<h4>Ждёт решения</h4>");
     if (!o.waiting.length) h.push("<div style='color:#8A8A8A'>ничего</div>");
     o.waiting.forEach(function (x) {
@@ -3943,13 +3062,6 @@
       h.push("<h4>Скоро</h4>");
       o.upcoming.slice(0, 6).forEach(function (x) { h.push("<div class='arow'><span class='k'>" + acTime(x.at) + "</span><span class='t'>" + escapeHtml(x.what) + "</span><span></span></div>"); });
     }
-    h.push("<h4>Автоматизации</h4>");
-    if (!(o.workflows || []).length) h.push("<div style='color:#8A8A8A'>пока нет — скажите, например: «каждый понедельник в 9 утра расскажи, что по проекту»</div>");
-    (o.workflows || []).forEach(function (w) {
-      h.push("<div class='arow'><span class='k'>" + (w.enabled ? acTime(w.next) : "пауза") + "</span><span class='t'>" + escapeHtml(w.name) + "</span>" +
-             "<button data-wf='" + w.id + "' data-wf-on='" + (w.enabled ? 1 : 0) + "'>" + (w.enabled ? "пауза" : "запустить") + "</button>" +
-             "<span class='w'>" + escapeHtml(w.when) + " · " + escapeHtml(w.instruction) + " · запусков " + w.runs + "</span></div>");
-    });
     h.push("<div class='tabs'><span data-tab='today' class='" + (acTab === "today" ? "on" : "") + "'>Сегодня</span><span data-tab='errors' class='" +
            (acTab === "errors" ? "on" : "") + "'>Ошибки</span><span data-tab='undo' class='" + (acTab === "undo" ? "on" : "") + "'>Отменить</span></div>");
     if (acTab === "undo") {
@@ -3972,15 +3084,6 @@
     };
     actionsPanel.querySelectorAll("[data-tab]").forEach(function (t) { t.onclick = function () { acTab = t.getAttribute("data-tab"); renderActions(); }; });
     actionsPanel.querySelectorAll("[data-ans]").forEach(function (b) { b.onclick = function () { acApi().answer_pending(b.getAttribute("data-ans") === "1").then(function () { setTimeout(loadActions, 600); }); }; });
-    actionsPanel.querySelectorAll("[data-mode]").forEach(function (b) {
-      b.onclick = function () { window.pywebview.api.proactive_set_mode(b.getAttribute("data-mode")).then(loadActions); };
-    });
-    actionsPanel.querySelectorAll("[data-tip]").forEach(function (b) {
-      b.onclick = function () { window.pywebview.api.proactive_dismiss(b.getAttribute("data-tip")).then(loadActions); };
-    });
-    actionsPanel.querySelectorAll("[data-wf]").forEach(function (b) {
-      b.onclick = function () { window.pywebview.api.workflow_enable(+b.getAttribute("data-wf"), b.getAttribute("data-wf-on") !== "1").then(loadActions); };
-    });
     actionsPanel.querySelectorAll("[data-undo]").forEach(function (b) {
       b.onclick = function () { window.pywebview.api.change_undo(+b.getAttribute("data-undo")).then(function (r) { b.textContent = r && r.ok ? "отменено" : "не вышло"; setTimeout(loadActions, 900); }); };
     });
@@ -4003,7 +3106,7 @@
   // =======================================================
   // 14д. ПОДКЛЮЧЕНИЯ (Connector Layer)
   var connPanel = document.getElementById("connPanel"), connBtn = document.getElementById("connBtn"), connOpen = false, cnData = null, cnBusy = false;
-  var CN_DOT = { ok: "#5fb58a", off: "#8f8f8f", fail: "#ff7777", paused: "#e0a84a", planned: "#3a3a3a" };
+  var CN_DOT = { ok: "#7A7A7A", off: "#8f8f8f", fail: "#FFFFFF", paused: "#BDBDBD", planned: "#3a3a3a" };
   var CN_WORD = { ok: "работает", off: "не подключено", fail: "сломано", paused: "выключено", planned: "в плане" };
   window.closeConn = function () { connOpen = false; connBtn.classList.remove("on"); connPanel.style.display = "none"; };
   function cnApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.connectors_get ? window.pywebview.api : null; }
@@ -4070,63 +3173,7 @@
   };
 
 
-  // =======================================================
-  // 14е. КАРТИНКИ (визуальная память)
-  var picsPanel = document.getElementById("picsPanel"), picsBtn = document.getElementById("picsBtn"), picsOpen = false, pcData = null, pcQuery = "", pcSel = null;
-  window.closePics = function () { picsOpen = false; picsBtn.classList.remove("on"); picsPanel.style.display = "none"; };
-  function pcApi() { return window.pywebview && window.pywebview.api && window.pywebview.api.visual_search ? window.pywebview.api : null; }
-  function pcWhen(ts) { var d = new Date(ts * 1000); return ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function renderPics() {
-    if (!picsOpen) return;
-    var h = ["<span class='close' id='pcClose'>✕</span><b>Картинки</b>"];
-    var total = pcData ? Object.keys(pcData.stats).reduce(function (s, k) { return s + pcData.stats[k]; }, 0) : 0;
-    h.push("<div style='color:#8A8A8A'>Что Хлоя видела: скриншоты, экран телефона, свои картинки. В памяти: " + total +
-           ". Голосом: «найди скриншот с…», «покажи картинку с прошлой недели».</div>");
-    h.push("<input id='pcFind' placeholder='что на картинке: кот, ошибка, логотип…' value='" + escapeHtml(pcQuery) + "'>");
-    if (!pcData) h.push("<div>Загружаю…</div>");
-    else if (!pcData.items.length) h.push("<div style='color:#8A8A8A'>" + (pcQuery ? "ничего похожего" : "пока пусто — скриншоты появятся сами") + "</div>");
-    else {
-      if (pcSel) {
-        var s = pcData.items.filter(function (x) { return x.id === pcSel; })[0];
-        if (s) h.push("<div class='pcard'><img src='" + s.thumb + "'><div class='t'>" + escapeHtml(s.caption) + "</div>" +
-                      (s.seen_text ? "<div class='d'>текст: " + escapeHtml(s.seen_text) + "</div>" : "") +
-                      "<div class='d'>" + escapeHtml(s.source_name) + " · " + pcWhen(s.ts) + (s.title ? " · " + escapeHtml(s.title) : "") + "</div>" +
-                      "<div class='b'><button data-pc-open='" + s.id + "'>открыть</button> <button data-pc-forget='" + s.id + "'>забыть</button></div></div>");
-      }
-      h.push("<div class='pgrid'>");
-      pcData.items.forEach(function (x) {
-        h.push("<div class='pc" + (x.id === pcSel ? " sel" : "") + "' data-pc='" + x.id + "' title='" + escapeHtml(x.caption) + "'><img src='" + x.thumb + "'><span>" + pcWhen(x.ts) + "</span></div>");
-      });
-      h.push("</div>");
-    }
-    picsPanel.innerHTML = h.join("");
-    document.getElementById("pcClose").onclick = window.closePics;
-    var inp = document.getElementById("pcFind"), timer = null;
-    inp.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { pcQuery = inp.value.trim(); pcSel = null; loadPics(true); }, 300); };
-    picsPanel.querySelectorAll("[data-pc]").forEach(function (el) { el.onclick = function () { pcSel = +el.getAttribute("data-pc"); renderPics(); }; });
-    picsPanel.querySelectorAll("[data-pc-open]").forEach(function (b) { b.onclick = function () { pcApi().visual_open(+b.getAttribute("data-pc-open")); }; });
-    picsPanel.querySelectorAll("[data-pc-forget]").forEach(function (b) {
-      b.onclick = function () { if (!window.confirm("Забыть эту картинку? Сам файл останется.")) return; pcApi().visual_forget(+b.getAttribute("data-pc-forget")).then(function () { pcSel = null; loadPics(); }); };
-    });
-  }
-  function loadPics(keepFocus) {
-    var api = pcApi(); if (!api || !picsOpen) return;
-    api.visual_search(pcQuery, 60).then(function (r) {
-      pcData = r; renderPics();
-      if (keepFocus) { var i = document.getElementById("pcFind"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
-    });
-  }
-  picsBtn.onclick = function () {
-    touch();
-    if (picsOpen) { window.closePics(); return; }
-    if (!pcApi()) return;
-    info.style.display = "none"; selected = null;
-    if (statsOpen) toggleStats(false);
-    closeJournal(); closeMemory(); closeFiles(); if (phonePanel) closePhone(); if (window.closeAccess) window.closeAccess(); window.closeProjects(); window.closeLinks(); window.closeWorld(); window.closeActions(); window.closeConn();
-    picsOpen = true; picsBtn.classList.add("on");
-    picsPanel.style.display = "block";
-    renderPics(); loadPics();
-  };
+  window.closePics = function () {};    // панель «Картинки» (визуальная память) убрана
 
   // =======================================================
   // 15. СТАТИСТИКА
@@ -4478,7 +3525,7 @@
     c.clearRect(0, 0, w, h);
     c.strokeStyle = "rgba(42, 42, 42, 0.9)"; c.lineWidth = 1;
     c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
-    c.strokeStyle = asleep ? "rgba(138, 138, 138, 0.8)" : "rgba(255, 119, 119, 0.9)";
+    c.strokeStyle = asleep ? "rgba(138, 138, 138, 0.8)" : "rgba(255, 255, 255, 0.9)";
     c.lineWidth = 1.2;
     c.beginPath();
     var N = eeg.buf.length;
@@ -5239,6 +4286,8 @@
       health = r; healthBusy = false;
       var cl = document.getElementById("coreLabel");      // поломка видна и при закрытой панели: точка у «Ядро»
       if (cl) { cl.setAttribute("data-health", r.level); cl.title = "Ядро Chloe — " + r.summary; }
+      var mb = document.getElementById("moreBtn");        // в простом виде поломка видна точкой у «Ещё»
+      if (mb) { mb.setAttribute("data-health", r.level); mb.title = "Разделы · " + r.summary; }
       renderCore();
     })
       .catch(function () { healthBusy = false; renderCore(); });
@@ -5270,38 +4319,22 @@
   function renderCore() {
     if (!coreOpen) return;
     var st = coreStatus, h = [];
-    h.push("<span class='close' role='button' aria-label='Закрыть' data-act='close'>×</span><b>Ядро Chloe</b>");
-    h.push("<div class='cState'>" + esc(STATE_RU[STATE.name] || STATE.name) + "</div>");
-    h.push("<div class='cMuted'>сосредоточенность " + Math.round(eeg.focus * 100) + "% · усталость " + Math.round(feel.fatigue * 100) + "%</div>");
-    h.push("<h4>Самочувствие</h4>");
+    h.push("<span class='close' role='button' aria-label='Закрыть' data-act='close'>×</span><b>Состояние</b>");
+    h.push("<h4>Всё ли работает</h4>");
     renderHealth(h);
-    h.push("<h4>Слои</h4>");
-    LAYERS.forEach(function (L) {
-      var a = L.uni.uAct.value, hot = a > 0.35;
-      h.push("<div class='cLayer" + (hot ? " hot" : "") + "'><button data-open='" + L.opens + "'>" + esc(L.name) + " →</button>" +
-             "<span class='track'><i style='width:" + Math.round(8 + a * 92) + "%'></i></span><small>" + Math.round(a * 100) + "%</small></div>");
-    });
-    h.push("<h4>Мозг</h4>");
-    h.push("<div class='cRow'><span>Нейроны</span><span>" + nCount + "</span></div>");
-    h.push("<div class='cRow'><span>Связи</span><span>" + lCount + "</span></div>");
-    h.push("<div class='cRow'><span>Темы</span><span>" + zones.length + "</span></div>");
     if (st) {
-      h.push("<h4>Подключённые модели</h4>");
-      h.push("<div class='cRow'><span>Быстрый мозг</span><span>" + esc(st.fast) + "</span></div>");
-      h.push("<div class='cRow'><span>Сильный мозг</span><span>" + esc(st.strong) + "</span></div>");
-      if (st.eyes) h.push("<div class='cRow'><span>Глаза</span><span>" + esc(st.eyes) + "</span></div>");
-      h.push("<div class='cRow'><span>Сегодня</span><span>" + st.today.calls + " запросов · ≈$" + Number(st.today.usd).toFixed(3) + "</span></div>");
-      h.push("<h4>Система</h4>");
-      h.push("<div class='cRow'><span>Зрение</span><span>" + (!st.vision.on ? "выключено" : st.vision.private ? "приватное окно — не смотрит" : esc(st.vision.title || "включено")) + "</span></div>");
-      h.push("<div class='cRow'><span>Воспоминаний</span><span>" + st.memory + "</span></div>");
-      h.push("<div class='cRow'><span>Навыков</span><span>" + st.skills + "</span></div>");
+      var BR = { gemini: "Gemini", deepseek: "DeepSeek" };
+      h.push("<h4>Мозг</h4>");
+      h.push("<div class='cRow'><span>Думает</span><span>" + esc(BR[st.provider] || st.provider) + "</span></div>");
+      h.push("<div class='cRow'><span>Быстрый</span><span>" + esc(st.fast) + "</span></div>");
+      h.push("<div class='cRow'><span>Сильный</span><span>" + esc(st.strong) + "</span></div>");
+      h.push("<div class='cRow'><span>Запасной</span><span>" + (st.backup ? "DeepSeek · " + esc(st.backup) : "нет — нужен ключ DeepSeek") + "</span></div>");
+      h.push("<h4>Сейчас</h4>");
+      h.push("<div class='cRow'><span>Видит</span><span>" + (!st.vision.on ? "зрение выключено" : st.vision.private ? "приватное окно — не смотрит" : esc(st.vision.title || "—")) + "</span></div>");
       h.push("<div class='cRow'><span>Напоминаний</span><span>" + st.reminders + "</span></div>");
     } else {
-      h.push("<h4>Модели и система</h4><div class='cMuted'>Подробности появятся, когда мозг открыт из программы Chloe — через run.py.</div>");
+      h.push("<div class='cMuted'>Подробности появятся, когда окно открыто из программы Chloe — через run.py.</div>");
     }
-    h.push("<h4>Открыть</h4><div>" +
-      "<button class='small' data-open='journal'>Журнал</button><button class='small' data-open='memory'>Память</button>" +
-      "<button class='small' data-open='files'>Файлы</button><button class='small' data-open='stats'>Статистика</button></div>");
     corePanel.innerHTML = h.join("");
   }
   corePanel.addEventListener("click", function (e) {
@@ -5419,18 +4452,34 @@
 
 <script>
 (function () {
-  var KEY = "chloe-clean-view", btn = document.getElementById("moreBtn");
-  function get() { try { return localStorage.getItem(KEY) !== "0"; } catch (e) { return true; } }
-  function set(on) {
-    document.body.classList.toggle("clean", on);
-    btn.classList.toggle("on", !on);
-    btn.title = on ? "Показать все функции" : "Скрыть лишнее";
-    btn.textContent = on ? "Все функции" : "Скрыть лишнее";
-    try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
-    window.dispatchEvent(new Event("resize"));
+  // полного вида больше нет: окно всегда простое (мозг и строка ввода), разделы — в меню «Ещё» в шапке
+  document.body.classList.add("clean");
+  try { localStorage.setItem("chloe-clean-view", "1"); } catch (e) {}
+  var btn = document.getElementById("moreBtn"), head = document.querySelector("header");
+  btn.textContent = "Ещё"; btn.title = "Разделы: действия, проекты, память, журнал…";
+  var ITEMS = [["coreLabel", "Состояние"], ["actionsBtn", "Действия"], ["projectsBtn", "Проекты"], ["memoryBtn", "Память"], ["journalBtn", "Журнал"],
+               ["connBtn", "Подключения"], ["filesBtn", "Изменения файлов"], ["accessBtn", "Доступ"], ["statsBtn", "Статистика"],
+               ["micBtn", "Микрофон"], ["soundBtn", "Звук"]];
+  var menu = document.createElement("div");
+  menu.id = "hdrMenu";
+  ITEMS.forEach(function (it) {
+    var src = document.getElementById(it[0]);
+    if (!src || (document.body.classList.contains("app") && (it[0] === "micBtn" || it[0] === "soundBtn"))) return;
+    var b = document.createElement("button");
+    b.textContent = it[1];
+    b.onclick = function (e) { e.stopPropagation(); open(false); src.click(); };
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+  function open(on) {
+    menu.classList.toggle("open", on);
+    btn.classList.toggle("on", on);
+    if (on) menu.style.top = (head ? head.getBoundingClientRect().bottom : 64) + "px";
   }
-  btn.onclick = function () { set(!document.body.classList.contains("clean")); };
-  set(get());
+  btn.onclick = function (e) { e.stopPropagation(); open(!menu.classList.contains("open")); };
+  document.addEventListener("click", function (e) { if (!e.target.closest("#hdrMenu")) open(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") open(false); });
+  window.dispatchEvent(new Event("resize"));
 })();
 
   // ---------- постоянное зрение: Chloe видит экран ----------

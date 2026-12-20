@@ -40,33 +40,6 @@ class StopTest(unittest.TestCase):
         for text in ("стоп машина едет быстро", "открой браузер"):
             self.assertFalse(is_stop(text), text)
 
-    def test_stop_in_the_middle_of_a_task(self):
-        fake = FakeClaude()
-        real = HANDLERS["system_info"]
-
-        def info(a):
-            if fake.calls == 2:   # «стоп» посреди второго шага
-                interrupt.set()
-            return real(a)
-
-        HANDLERS["system_info"] = info
-        config.PROVIDER = "anthropic"
-        try:
-            interrupt.clear()
-            msgs = []
-            self.assertIsNone(think(fake, msgs, "сделай много шагов"))
-        finally:
-            HANDLERS["system_info"] = real
-            interrupt.clear()
-        self.assertEqual(fake.calls, 2)
-        self.assertIn("стоп", msgs[-2]["content"][1]["content"])   # второй инструмент не выполнен
-        self.assertEqual(msgs[-1]["content"][0]["text"], signals.STOPPED)
-        # у каждого запроса инструмента есть ответ — следующая просьба не сломается
-        asked = {b.id for m in msgs if m["role"] == "assistant" and not isinstance(m["content"][0], dict) for b in m["content"]}
-        answered = {r["tool_use_id"] for m in msgs if m["role"] == "user" for r in m["content"] if r.get("type") == "tool_result"}
-        self.assertEqual(asked, answered)
-
-
 class ListenerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

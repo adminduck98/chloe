@@ -1,7 +1,6 @@
 """Мост к окну с мозгом: каждое действие Chloe загорается там нейроном. Без окна ничего не делает."""
 import json
 
-from .remote import events as remote_events
 
 
 class Brain:
@@ -38,7 +37,6 @@ class Brain:
             self._run(call)
 
     def js(self, fn, *args):
-        remote_events.push(fn, list(args))   # телефоны-пульты видят то же, что окно
         if not self.window:
             return
         # только ASCII: pywebview на Linux меряет длину скрипта в символах, а WebKit — в байтах, и кириллица обрезает скрипт

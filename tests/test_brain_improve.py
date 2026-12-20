@@ -35,16 +35,6 @@ class RepeatGuard(unittest.TestCase):
             run_tool("window", {"action": "focus", "name": "Photoshop"})   # другие параметры — можно
             self.assertEqual(len(calls), 3)
 
-    def test_new_request_starts_clean(self):
-        state["task_failed"] = {"window:{}": 5}
-        with mock.patch("chloe.thinking.think_claude", return_value="ок"), \
-             mock.patch.object(config, "PROVIDER", "anthropic"):
-            from chloe.thinking import think
-
-            think(None, [], "привет")
-        self.assertEqual(state["task_failed"], {})
-
-
 class LookWithEyes(unittest.TestCase):
     def test_screen_question_goes_to_model_that_sees(self):
         settings.set("vision", True)
@@ -126,14 +116,12 @@ class MemoryWithoutDuplicates(unittest.TestCase):
 
 class CoreStatus(unittest.TestCase):
     def test_system_status_for_the_core_panel(self):
-        from chloe import remote
         from chloe.app import Api
 
         st = Api().system_status()
         for key in ("provider", "fast", "strong", "models", "vision", "memory", "skills", "reminders", "today", "busy"):
             self.assertIn(key, st)
         self.assertIn("calls", st["today"])
-        self.assertIn("system_status", remote.ALLOWED)   # телефон-пульт тоже видит ядро
 
 
 if __name__ == "__main__":

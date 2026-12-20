@@ -18,12 +18,12 @@ class KeysFile(unittest.TestCase):
     def test_parse_formats(self):
         keys = config.parse_keys('# мои ключи\nexport DEEPSEEK_API_KEY="sk-a"\nGEMINI_API_KEY=\'g-b\'\n'
                                  'ANTHROPIC_API_KEY=sk-ant-c\nPATH=/evil\nQWEN_API_KEY=\n')
-        self.assertEqual(keys, {"DEEPSEEK_API_KEY": "sk-a", "GEMINI_API_KEY": "g-b", "ANTHROPIC_API_KEY": "sk-ant-c"})
+        self.assertEqual(keys, {"DEEPSEEK_API_KEY": "sk-a", "GEMINI_API_KEY": "g-b"})   # ключей Claude и Qwen сборка не читает
 
     def test_comment_after_value(self):
-        keys = config.parse_keys('export DASHSCOPE_API_KEY="sk-sp-x.y-z_1"   # Qwen (Token Plan)\n'
-                                 'GEMINI_API_KEY=g-b  # gemini\nDEEPSEEK_API_KEY="unclosed\n')
-        self.assertEqual(keys, {"DASHSCOPE_API_KEY": "sk-sp-x.y-z_1", "GEMINI_API_KEY": "g-b"})
+        keys = config.parse_keys('export DEEPSEEK_API_KEY="sk-x.y-z_1"   # DeepSeek\n'
+                                 'GEMINI_API_KEY=g-b  # gemini\nGOOGLE_API_KEY="unclosed\n')
+        self.assertEqual(keys, {"DEEPSEEK_API_KEY": "sk-x.y-z_1", "GEMINI_API_KEY": "g-b"})
 
     def test_file_wins_and_gets_private(self):
         self.file.write_text('export DEEPSEEK_API_KEY="sk-new"\n', encoding="utf-8")

@@ -4,7 +4,7 @@
 Текст чистится (переносы, номера страниц), делится на куски по предложениям, каждый кусок озвучивается
 (несколько параллельно), потом куски склеиваются ffmpeg-ом без перекодирования.
 Если в книге есть главы («Глава 1», «Часть вторая», «Chapter 3») — по файлу на главу в своей папке.
-Голоса: Светлана и Дмитрий (Microsoft, бесплатно), qwen — голос Qwen (тратит кредиты Token Plan).
+Голоса: Светлана и Дмитрий (Microsoft, бесплатно).
 Файлы — в «Музыка/Chloe».
 """
 import asyncio
@@ -19,7 +19,7 @@ from .config import user_dir
 
 AUDIO_DIR = user_dir("MUSIC", "Music") / "Chloe"
 VOICES = {"svetlana": "ru-RU-SvetlanaNeural", "светлана": "ru-RU-SvetlanaNeural",
-          "dmitry": "ru-RU-DmitryNeural", "дмитрий": "ru-RU-DmitryNeural", "qwen": "qwen", "квен": "qwen"}
+          "dmitry": "ru-RU-DmitryNeural", "дмитрий": "ru-RU-DmitryNeural"}
 PIECE = 1500             # знаков в куске: длиннее — сервер голоса чаще обрывается
 CHARS_PER_MIN = 900      # русская речь: примерно столько знаков в минуту
 MAX_CHARS = 2_000_000
@@ -173,13 +173,6 @@ def _edge(text, voice, rate, timeout=90):
 
 
 def speak(text, voice="ru-RU-SvetlanaNeural", rate="+0%"):
-    if voice == "qwen":
-        from . import qwen_audio
-
-        try:
-            return qwen_audio.tts_mp3(text, timeout=90)
-        except Exception as e:
-            raise AudioError("голос Qwen: {}".format(str(e)[:100])) from None
     return _edge(text, voice, rate)
 
 
@@ -194,7 +187,7 @@ def _rate(speed):
 
 
 def _join(parts, out):
-    from .studio import run_ffmpeg
+    from .ffmpeg import run_ffmpeg
 
     lst = pathlib.Path(out).with_suffix(".txt")
     lst.write_text("".join("file '{}'\n".format(str(p).replace("'", "'\\''")) for p in parts), encoding="utf-8")
@@ -242,9 +235,9 @@ def record(text, title, voice="ru-RU-SvetlanaNeural", speed=1.0, progress=lambda
         try:
             first = one(jobs[0])        # первый кусок — отдельно: голос не работает — узнаем сразу, а не через час
         except AudioError as e:
-            hint = " — попробуйте позже или другим голосом (Светлана, Qwen)" if voice != "qwen" else ""
+            hint = " — попробуйте позже или другим голосом"
             raise AudioError("{}{}".format(e, hint)) from None
-        with ThreadPoolExecutor(max_workers=1 if voice == "qwen" else workers) as pool:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
             files = [first] + list(pool.map(one, jobs[1:]))
         folder.mkdir(parents=True, exist_ok=True)
         for ci, out in enumerate(names):

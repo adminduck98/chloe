@@ -30,10 +30,3 @@ def tool_forget(a):
     return "Забыла: " + m["text"]
 
 
-def tool_sleep_now(a):
-    from ..sleep import go_to_sleep
-
-    r = go_to_sleep()
-    return ("Сплю. Объединила повторяющихся воспоминаний: {}, укрепила важных: {}, переиграла задач дня: {}, "
-            "темы в мозге: {}. Скажите «Хлоя», чтобы разбудить.").format(
-        len(r["merged"]), len(r["strong"]), len(r["tasks"]), ", ".join(r["zones"]) or "пока нет")

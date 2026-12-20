@@ -15,7 +15,7 @@ with warnings.catch_warnings():   # audioop помечен устаревшим,
     warnings.simplefilter("ignore", DeprecationWarning)
     import audioop
 
-from . import addressee, config, gigaam, voiceprint, persona, phrase_cache, qwen_audio, speech_stream
+from . import addressee, config, persona, phrase_cache, speech_stream
 from .brain import brain
 from .ears import ears, has_wake
 from .config import DATA, LANG, NO_WORDS, PAUSE, PHRASE_LIMIT, PIPER_VOICE, STOP_WORDS, TTS, VOICES, VOICES_DIR, YES_WORDS
@@ -50,7 +50,7 @@ GAIN_MAX = 60            # во сколько раз самое большее:
 
 def boost(audio):
     """Тихую запись (далёкий голос, микрофон на малой громкости) подтягиваем до нормального уровня перед распознаванием:
-    на тихой записи Google путает слова, а Qwen обрывает конец фразы. Громкую не трогаем."""
+    на тихой записи Google путает слова. Громкую не трогаем."""
     try:
         peak = audioop.max(audio.frame_data, audio.sample_width)
         top = 2 ** (8 * audio.sample_width - 1) - 1
@@ -61,47 +61,6 @@ def boost(audio):
         return type(audio)(audioop.mul(audio.frame_data, audio.sample_width, gain), audio.sample_rate, audio.sample_width)
     except Exception:
         return audio
-
-
-ASR_WORDS = {"Хлоя": 4, "Chloe": 3, "стикмен": 4, "Animator vs. Animation": 3, "Telegram": 3, "YouTube": 3, "kinogo": 3, "Brave": 3}
-
-
-def asr_context(last_said=""):
-    """Подсказка Qwen: о чём разговор и как пишутся имена. Помогает узнавать «Хлоя» и редкие слова."""
-    text = "Разговор с голосовым ассистентом по имени Хлоя (Chloe), по-русски. Имена и слова: " + ", ".join(ASR_WORDS) + "."
-    if last_said.strip():
-        text += " Последний ответ ассистента: " + re.sub(r"\s+", " ", last_said.strip())[:400]
-    return text
-
-
-NOISE_GRACE = 2.5   # сек: Google уже сказал «речи нет» — Qwen ждём ещё столько, не все QWEN_ASR_WAIT
-
-
-def qwen_wait(qwen, google, started, poll=0.05):
-    """Сколько ещё ждать Qwen. Если Google быстро ответил «речи нет» (шум, телевизор в окне после ответа),
-    долго ждать Qwen незачем: на шуме он думает дольше 4,5 с, а на речи отвечает за ~2 с."""
-    while not qwen.done():
-        elapsed = time.time() - started
-        if elapsed >= QWEN_ASR_WAIT:
-            return 0
-        if google.done() and elapsed >= NOISE_GRACE:
-            try:
-                heard = google.result()
-            except Exception:
-                heard = ""
-            if not heard:
-                return 0
-        time.sleep(poll)
-    return 0
-
-
-def choose(qwen, google):
-    """Qwen и Google услышали одну фразу. Берём Qwen, но если он оборвал конец (у Google заметно больше слов) — Google."""
-    if not google:
-        return qwen
-    if len(words(google)) >= len(words(qwen)) + 3:
-        return google
-    return qwen
 
 
 class Voice:
@@ -129,8 +88,6 @@ class Voice:
         self.reason = ""          # почему последняя фраза ушла на распознавание
         self.owner_at = 0.0       # когда последний раз узнала голос владельца
         self.enroll_until = 0.0   # до этого времени — «запомни мой голос»: фразы идут в отпечаток, не в работу
-        self.asr_down_until = 0.0  # до этого времени распознавание Qwen не трогаем (было недоступно)
-        self.qwen_down_until = 0.0  # и голос Qwen
 
     # --- слух ---
     @contextlib.contextmanager
@@ -201,48 +158,6 @@ class Voice:
     def recognize(self, audio):
         import speech_recognition as sr
 
-        if config.ASR == "gigaam" and gigaam.available():
-            # слух на компьютере: без сети и оплаты; при сбое — как раньше (Qwen вместе с Google)
-            try:
-                t0 = time.time()
-                text = gigaam.asr(audio.get_wav_data(convert_rate=16000, convert_width=2))
-                if text:
-                    print("[слух GigaAM · {:.1f} с]".format(time.time() - t0))
-                brain.voice(0, "user")
-                return text
-            except Exception as e:
-                print("[слух GigaAM: " + str(e)[:80] + " — распознаю через Google]")
-        if config.ASR == "qwen" and qwen_audio.available() and time.time() >= self.asr_down_until:
-            # гонка: Qwen точнее (английские названия посреди русской речи), но иногда отвечает 4–7 с.
-            # Спрашиваем обоих сразу; ответ Qwen ждём не дольше QWEN_ASR_WAIT, иначе берём Google.
-            from concurrent.futures import ThreadPoolExecutor, TimeoutError as Late
-
-            pool = ThreadPoolExecutor(max_workers=2)
-            wav = audio.get_wav_data(convert_rate=16000, convert_width=2)
-            qwen = pool.submit(qwen_audio.asr, wav, LANG.split("-")[0], 20, asr_context(self.last_said), ASR_WORDS)
-            google = pool.submit(self._google, audio)
-            pool.shutdown(wait=False)
-            try:
-                text = qwen.result(timeout=qwen_wait(qwen, google, time.time()))
-                if text:
-                    try:
-                        other = google.result(timeout=0 if google.done() else 0.6)
-                    except Exception:
-                        other = ""
-                    brain.voice(0, "user")
-                    return choose(text, other)
-            except Late:
-                if not (google.done() and not google.exception() and not google.result()):   # шум без речи — не событие
-                    print("[слух Qwen не успел за {:.1f} с — беру Google]".format(QWEN_ASR_WAIT))
-            except qwen_audio.NoSpeech:
-                pass   # обрывок или тишина — Qwen не сломан; что-то услышал Google — возьмём его ответ
-            except Exception as e:   # нет связи, кредиты кончились — слушаем через Google, Qwen попробуем через минуту
-                print("[слух Qwen: " + str(e)[:80] + " — распознаю через Google]")
-                self.asr_down_until = time.time() + 60
-            try:
-                return google.result(timeout=15)
-            finally:
-                brain.voice(0, "user")
         try:
             return self.recognizer.recognize_google(audio, language=LANG)
         except sr.UnknownValueError:
@@ -269,8 +184,8 @@ class Voice:
             elif self.enabled:
                 # голоса по очереди: основной (CHLOE_TTS) → второй → системный; svetlana — только Светлана, без запасных
                 engines = {"piper": [self._say_piper, self._say_edge], "edge": [self._say_edge, self._say_piper],
-                           "svetlana": [self._say_edge], "qwen": [self._say_qwen, self._say_edge]}
-                if not any(engine(text) for engine in engines.get(TTS, engines["piper"])) and TTS not in ("svetlana", "qwen"):
+                           "svetlana": [self._say_edge]}
+                if not any(engine(text) for engine in engines.get(TTS, engines["piper"])) and TTS != "svetlana":
                     self._say_pyttsx3(text)
             else:
                 time.sleep(min(4, 0.6 + len(text) * 0.03))
@@ -344,34 +259,6 @@ class Voice:
             return False
         finally:
             os.remove(path)
-
-    def _say_qwen(self, text):
-        """Голос Qwen потоком: говорит с первого кусочка (~1 с). Не вышло — False, скажет Светлана."""
-        if not qwen_audio.available() or time.time() < self.qwen_down_until:
-            return False
-        parts = pieces(text)
-        if not parts:
-            return True
-        try:
-            if STREAMING and speech_stream.available() and not interrupt.is_set():
-                if speech_stream.speak(parts, qwen_audio.VOICE, interrupt, make=speech_stream.QwenDownload):
-                    return True
-            else:
-                for p in parts:
-                    if interrupt.is_set():
-                        return True
-                    fd, path = tempfile.mkstemp(suffix=".mp3", dir=DATA)
-                    try:
-                        with os.fdopen(fd, "wb") as f:
-                            f.write(qwen_audio.tts_mp3(p))
-                        self._play(path)
-                    finally:
-                        os.remove(path)
-                return True
-        except Exception as e:
-            print("[голос Qwen: " + str(e)[:80] + " — говорю Светланой]")
-        self.qwen_down_until = time.time() + 60
-        return False
 
     def _say_edge(self, text):
         """Голос Светланы (Microsoft, нужен интернет). Длинный ответ — частями по предложениям: следующая часть
@@ -539,13 +426,7 @@ def warm_phrases():
 def voice_mp3(text, timeout=60):
     """mp3 голосом Светланы (edge-tts) — для колонок компьютера и для телефона. None — Светлана недоступна.
     Медленный сервер — не повод менять голос: ждём до timeout секунд и пробуем ещё раз.
-    Запасной голос — только когда до Microsoft не достучаться (нет интернета).
-    При CHLOE_TTS=qwen — сначала голос Qwen, чтобы на телефоне звучал тот же голос, что и на компьютере."""
-    if TTS == "qwen" and qwen_audio.available():
-        try:
-            return qwen_audio.tts_mp3(text, timeout=timeout)
-        except Exception as e:
-            print("[голос Qwen: " + str(e)[:80] + " — Светлана]")
+    Запасной голос — только когда до Microsoft не достучаться (нет интернета)."""
     try:
         import edge_tts
     except ImportError as e:
@@ -575,7 +456,6 @@ def voice_mp3(text, timeout=60):
     print("[голос {} недоступен ({}) — говорю запасным]".format(VOICES[0], type(problem).__name__ if problem else "пусто"))
     return None
 
-QWEN_ASR_WAIT = float(os.environ.get("CHLOE_QWEN_ASR_WAIT", "4.5"))   # сек: дольше — берём ответ Google
 
 voice = Voice(enabled=True)
 
@@ -629,18 +509,6 @@ def route_phrase(audio, started):
     if voice.awaiting and not overlapped:
         return "cloud"                                   # ответ «да/нет» на её вопрос
     working = busy.is_set() or overlapped
-    if not working and time.time() < voice.enroll_until:
-        threading.Thread(target=learn_if_speech, args=(audio,), daemon=True).start()
-        return "skip"                                    # «запомни мой голос»: сейчас только слушает и запоминает
-    if not working and voiceprint.ready():               # голос владельца — первым: и в окне, и в продолжении
-        mine, sc = voiceprint.is_owner(audio)
-        if sc is not None:
-            print("[голос: {:.2f} — {}]".format(sc, "хозяин" if mine else "не хозяин"))
-        if mine:
-            voice.reason = "owner"
-            voice.owner_at = time.time()                 # фраза из кусков: хватит одного узнанного куска
-            # узнанное в отпечаток НЕ добавляем: 16.11.2026 так в него попал шум комнаты, и шум стал «хозяином»
-            return "cloud"                               # голос владельца — ей, без «Хлоя»
     if not working and time.time() < state["listen_until"] and addressee.window_open_for(voice.last_said):
         voice.reason = "window"
         return "cloud"                                   # окно после её вопроса: ответ без «Хлоя»
@@ -658,20 +526,11 @@ def route_phrase(audio, started):
         return "cloud" if seconds <= SHORT_PHRASE else "skip"
     if has_wake(local):
         voice.reason = "wake"
-        if voiceprint.available() and len(words(local)) >= 2:   # «Хлоя …» — голос владельца: пополнить отпечаток
-            threading.Thread(target=voiceprint.learn, args=(audio,), daemon=True).start()
         return "cloud"
     if local:   # шум без слов не печатаем — его слишком много
         print("[не Хлое — не отправлено: {}]".format(local[:60]))
         overheard(local)
     return "skip"
-
-
-def learn_if_speech(audio):
-    """В отпечаток — только речь: офлайн-слух расслышал хотя бы два слова (шум, вентилятор, эхо — нет)."""
-    local = ears.hear(audio)
-    if local and len(words(local)) >= 2:
-        voiceprint.learn(audio)
 
 
 def overheard(text):

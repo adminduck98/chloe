@@ -32,11 +32,6 @@ class WhereReplySounds(unittest.TestCase):
         self.assertEqual(spoken, ["Готово"])
         self.assertEqual(replies, [("Готово", "local")])              # телефон покажет текст, но не озвучит
 
-    def test_phone_page_speaks_only_phone_replies(self):
-        import pathlib
-        js = (pathlib.Path(__file__).resolve().parent.parent / "chloe" / "ui" / "remote.js").read_text(encoding="utf-8")
-        self.assertIn('if (where === "phone") say(text);', js)
-
 
 if __name__ == "__main__":
     unittest.main()

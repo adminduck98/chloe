@@ -625,7 +625,6 @@
     if (x.do === "say") ask(x.arg);
     if (x.do === "open") a.files_open(x.arg).then(function (r) { if (r && r.error) toast(r.error, true); });
     if (x.do === "reveal") { setOpen(files, true); load(String(x.arg).replace(/\/[^\/]*$/, "")); }
-    if (x.do === "dismiss") a.proactive_dismiss(x.arg).then(inLoad);
     if (x.do !== "answer" && x.do !== "dismiss") { inBadge(); inRender(); }
   });
   inbox.tools.onclick = function (e) {
@@ -647,7 +646,7 @@
     Object.keys(s).forEach(function (k) { all[k] = s[k]; }); return all; }
   function setClean(on) {
     if (on === null || on === undefined) return;
-    if (document.body.classList.contains("clean") !== on) { var b = document.getElementById("moreBtn"); if (b) b.click(); }
+    // полного вида больше нет — окно всегда простое
   }
   function closePanels() {
     document.querySelectorAll("#toggles button.on, #moreMenu button.on").forEach(function (b) {
@@ -936,7 +935,6 @@
   }
   function fillCmd(text) {
     if (!cmdEl) return;
-    if (getComputedStyle(cmdEl).display === "none") { var b = document.getElementById("moreBtn"); if (b) b.click(); }
     cmdEl.value = text; cmdEl.focus(); cmdEl.setSelectionRange(text.length, text.length);
   }
   dmenu.addEventListener("click", function (e) {
@@ -993,12 +991,11 @@
     L.push({ g: "Окна", t: "Закрыть всё лишнее", kw: "закрыть все окна панели", run: function () { closePal(); closeAll(); } });
     var PANELS = [["actionsBtn", "Действия", "action center что делает сделано ошибки безопасный режим"], ["projectsBtn", "Проекты — подробно", "цели решения задачи"],
       ["memoryBtn", "Память", "воспоминания что знает запомни забудь"], ["journalBtn", "Журнал", "история события что делала"],
-      ["linksBtn", "Связи", "граф знания"], ["worldBtn", "Мир", "глобус новости рынки землетрясения"], ["connBtn", "Подключения", "сервисы telegram google коннекторы"],
-      ["picsBtn", "Картинки", "визуальная память скриншоты"], ["filesBtn", "Изменения файлов", "отмена откатить что меняла"],
-      ["phoneBtn", "Телефон", "пульт qr андроид"], ["accessBtn", "Доступ", "права разрешения vault приватные папки запрет"],
+      ["connBtn", "Подключения", "сервисы telegram google коннекторы"],
+      ["filesBtn", "Изменения файлов", "отмена откатить что меняла"],
+      ["accessBtn", "Доступ", "права разрешения vault приватные папки запрет"],
       ["statsBtn", "Статистика", "цифры нейроны"], ["wallBtn", "Обои", "заставка весь экран"], ["micBtn", "Микрофон", "слух выключить"], ["soundBtn", "Звук", "громкость звуки"],
-      ["moreBtn", document.body.classList.contains("clean") ? "Показать все функции" : "Скрыть лишнее", "чистый вид все функции"],
-      ["coreLabel", "Ядро: состояние, модели, расходы", "здоровье модели мозг деньги расход самочувствие"]];
+      ["coreLabel", "Состояние: всё ли работает, какой мозг думает", "ядро здоровье модели мозг деньги расход самочувствие"]];
     PANELS.forEach(function (p) {
       var el = document.getElementById(p[0]);
       if (!el || (el.offsetParent === null && ["phoneBtn", "micBtn", "soundBtn"].indexOf(p[0]) >= 0 && !el.closest("#moreMenu"))) return;
@@ -1148,7 +1145,7 @@
     ".shTheme .refs a:hover { color: var(--ink); }",
     ".shWatch { color: var(--ink); margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); line-height: 1.5; }",
     ".shWatch::before { content: 'Дальше смотреть: '; color: var(--iron); }",
-    ".shNews a.hl { color: var(--ink); background: rgba(255,90,80,.08); }",
+    ".shNews a.hl { color: var(--ink); background: rgba(255,255,255,.08); }",
     ".shNews a b { color: var(--iron); font-weight: 400; margin-right: 6px; }",
     ".shFacts li::before { content: ''; position: absolute; left: 0; top: 14px; width: 5px; height: 5px; background: var(--coral); }",
     ".shWait { padding: 40px 16px; color: var(--iron); text-align: center; }",
