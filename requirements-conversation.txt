@@ -1,0 +1,2 @@
+-r requirements-training.txt
+pyarrow>=15

@@ -48,6 +48,24 @@ def tool_goals(a):
             g = goals.add(a.get("title"), a.get("why"), a.get("project"), a.get("deadline"), a.get("stages") or [])
             return "Записала цель:\n" + tree(g)
         g = _one(a)
+        if action in ("schedule", "autoplan", "unschedule"):
+            from .. import planner
+            from ..verification import current
+
+            if current.get() and action != "schedule":
+                return "Не могу менять расписание из задания."
+            if action == "unschedule":
+                mid = planner.stop(goals, g["id"])
+                return "Расписание снято." + (f" Проверьте уже запущенное задание №{mid}." if mid else "")
+            plan = planner.schedule(g)
+            text = planner.describe(plan)
+            if action == "schedule":
+                return "Предлагаю расписание по цели «" + g["title"] + "»\n" + text
+            if not confirm("Самостоятельно выполнять и проверять шаги цели «" + g["title"] +
+                           "» начиная с указанных дат?\n" + text, force=True):
+                return "Расписание не включено."
+            planner.save(goals, g, plan)
+            return "Включила расписание. Остановка через unschedule.\n" + text
         if action == "show":
             goals.sync_tasks()
             return tree(goals.get(g["id"]))

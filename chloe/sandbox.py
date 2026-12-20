@@ -163,6 +163,9 @@ def analyse(tool, args):
             return analyse_files(tool, args)
         except Exception:
             return result("medium", True, tool, ["путь не разобрался — проверьте его"])
+    if tool == "youtube" and args.get("action") == "send":
+        return result("high", False, "загрузка видео на YouTube",
+                      ["видео и описание отправляются на канал после подтверждения, доступ " + str(args.get("privacy", "private"))])
     if tool in OUTWARD:
         risk, rev, note = OUTWARD[tool]
         action = args.get("action")
@@ -186,7 +189,11 @@ def analyse(tool, args):
 # Внутри пространства имён: дом — слоем overlay (запись уходит во временный слой), ВСЁ остальное — только чтение
 # (диски, /media, /var/tmp, папки вне дома), /tmp и /dev/shm — пустые. Потом — обратно в своего пользователя.
 INNER = r"""
-mount -t overlay overlay -o "lowerdir=$HOME,upperdir=$SIM_UP,workdir=$SIM_WORK" "$HOME" || exit 97
+# В пользовательском пространстве имён overlay нужны доступные ему xattr.
+# На старых ядрах, где опции нет, сохраняем прежний способ монтирования.
+opts="lowerdir=$HOME,upperdir=$SIM_UP,workdir=$SIM_WORK"
+mount -t overlay overlay -o "$opts,userxattr" "$HOME" 2>/dev/null ||
+    mount -t overlay overlay -o "$opts" "$HOME" || exit 97
 awk '{print $2}' /proc/self/mounts | sort -u | while read -r m; do
   case "$m" in "$HOME"|"$HOME"/*|/proc|/proc/*|/sys|/sys/*|/dev|/dev/pts|/dev/mqueue) continue ;; esac
   mount -o remount,bind,ro "$m" 2>/dev/null
@@ -223,15 +230,15 @@ def _rmtree(path):
     for root, dirs, _ in os.walk(path):
         for d in dirs:
             try:
-                os.chmod(os.path.join(root, d), 0o700)
-            except OSError:
+                os.chmod(os.path.join(root, d), 0o700, follow_symlinks=False)
+            except (OSError, NotImplementedError):
                 pass
     for _ in range(2):                    # второй проход — для папок, которые открылись только после chmod
         for root, dirs, _files in os.walk(path):
             for d in dirs:
                 try:
-                    os.chmod(os.path.join(root, d), 0o700)
-                except OSError:
+                    os.chmod(os.path.join(root, d), 0o700, follow_symlinks=False)
+                except (OSError, NotImplementedError):
                     pass
     shutil.rmtree(path, ignore_errors=True)
 

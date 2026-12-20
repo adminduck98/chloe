@@ -10,6 +10,8 @@ import threading
 import time
 
 from . import config
+from .verification import scope
+from .persona import reply_tone
 from .brain import brain
 from . import remote, skillbook, snapshots
 from .changes import changes
@@ -114,6 +116,21 @@ def startup_reminder():
         ("{} (проект {})".format(t["title"], t["project"]) if len({x["project"] for x in tasks}) > 1 else t["title"]) for t in tasks) + "."
 
 
+def console_ready():
+    """Можно ли принять команду пользователя, не останавливая очередь задания?"""
+    import sys
+
+    if not sys.stdin or not sys.stdin.isatty():
+        return False
+    if os.name == "nt":
+        import msvcrt
+
+        return msvcrt.kbhit()
+    import select
+
+    return bool(select.select([sys.stdin], [], [], 0)[0])
+
+
 def assistant(args):
     if not config.has_key():
         voice.say("Не задан ключ: нужен DASHSCOPE_API_KEY (Qwen), DEEPSEEK_API_KEY, GEMINI_API_KEY или ANTHROPIC_API_KEY "
@@ -186,6 +203,16 @@ def assistant(args):
             except queue.Empty:
                 pass
 
+            # input() блокирует очередь: в текстовом режиме дождаться следующего шага.
+            if not typed and args.text and missions.active() and not settings.get("safe_mode") and not console_ready():
+                try:
+                    typed = commands.get(timeout=0.25)
+                except queue.Empty:
+                    continue
+
+            attempt = getattr(typed, "attempt", None)
+            if attempt and not missions.is_current(attempt):
+                continue
             if typed:
                 command = str(typed)
                 state["where"] = getattr(typed, "where", "local")   # с телефона — ответ звучит на телефоне
@@ -238,9 +265,8 @@ def assistant(args):
             idle["sent"] = False   # дальше — думает и говорит; потом снова «спокойна»
             journal.add("heard", "Голос", command, {"typed": bool(typed or args.text)})
             seen_text.append(command)   # адрес, названный пользователем, можно открыть
-            mode = work_mode_phrase(low)
+            mode = None if attempt else work_mode_phrase(low)
             if mode is not None:
-                from .settings import settings
                 settings.set("work_mode", mode)
                 print("[работа: напоминание о задачах при включении {}]".format("включено" if mode else "выключено"))
             if low in EXIT_WORDS:
@@ -249,7 +275,14 @@ def assistant(args):
             if low in STOP_WORDS:
                 voice.say("Хорошо.")
                 continue
-            scenario = match_trigger(command)
+            if not typed and not attempt:
+                from .adaptive import feedback
+
+                response = feedback(low)
+                if response:
+                    voice.say(response)
+                    continue
+            scenario = None if attempt else match_trigger(command)
             if scenario:   # слово сценария: «работаем» — выполнить свой навык
                 print("[сценарий: {}]".format(scenario["name"]))
                 command = "Сценарий «{}»: выполни свой навык «{}» — сначала прочитай его (use_skill).".format(
@@ -260,11 +293,13 @@ def assistant(args):
             mark = len(messages)
             try:
                 started = time.time()
-                answer = think(client, messages, command)
+                with scope(attempt):
+                    answer = think(client, messages, command)
                 print("[думала {:.1f} с]".format(time.time() - started))
                 forget_old(messages)
                 if answer and not interrupt.is_set():
-                    voice.say(answer)
+                    with reply_tone(command if not attempt else ""):
+                        voice.say(answer)
             finally:
                 busy.clear()
             if interrupt.is_set():
@@ -890,6 +925,12 @@ def main():
 
     if not autostart.single_instance():
         print("Chloe уже работает — вторая копия не нужна (обе слушали бы микрофон). Выхожу.")
+        return
+    from .deployment import recover
+    from .lab import lab
+
+    if recover(lab):
+        print("Проверка исправления была прервана. Проверьте список улучшений и состояние Git, затем перезапустите Chloe.")
         return
     voice.enabled = not args.text
     if voice.enabled:

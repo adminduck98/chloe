@@ -409,13 +409,15 @@ class Voice:
                 print("[потоковый голос: " + str(e)[:80] + " — говорю целым файлом]")
         from concurrent.futures import ThreadPoolExecutor
 
+        from contextvars import copy_context
+
         pool = ThreadPoolExecutor(max_workers=2)
         try:
-            jobs = [pool.submit(voice_mp3, p) for p in parts[:2]]
+            jobs = [pool.submit(copy_context().run, voice_mp3, p) for p in parts[:2]]
             for i in range(len(parts)):
                 data = jobs[i].result()
                 if i + 2 < len(parts):
-                    jobs.append(pool.submit(voice_mp3, parts[i + 2]))
+                    jobs.append(pool.submit(copy_context().run, voice_mp3, parts[i + 2]))
                 if interrupt.is_set():
                     return True
                 if data is None:

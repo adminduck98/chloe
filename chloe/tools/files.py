@@ -70,6 +70,10 @@ def tool_write_text_file(a):
     existed = p.exists()
     backup = replacing(p, lambda: p.write_text(a["content"], encoding="utf-8"))
     changes.record("overwrite" if existed else "write_new", dst=p, backup=backup)
+    from ..verification import current
+
+    if current.get() and (not p.is_file() or p.read_bytes() != a["content"].replace("\n", os.linesep).encode("utf-8")):
+        return "Не могу подтвердить запись: содержимое файла отличается."
     return "Записано: " + short(p)
 
 
@@ -82,6 +86,8 @@ def tool_create_folder(a):
         top = top.parent
     p.mkdir(parents=True, exist_ok=True)
     changes.record("create_folder", dst=top)
+    if not p.is_dir():
+        return "Не могу подтвердить создание папки."
     return "Папка готова: " + short(p)
 
 

@@ -7,6 +7,7 @@ from unittest import mock
 
 from chloe import missions as ms
 from chloe.tools import task
+from chloe.verification import Attempt, scope
 
 
 class Base(unittest.TestCase):
@@ -109,13 +110,22 @@ class Feeder(Base):
         self.assertIsNone(ms.tick(now=1000))
         self.assertTrue(self.q.empty())
 
-    def test_forgotten_report_closes_step_with_last_answer(self):
+    def test_missing_report_only_requests_audit_once(self):
         m = self.m.approve(self.new(2)["id"])
         ms.tick(now=1000)
-        self.q.get_nowait()
-        nxt = ms.tick(now=1000 + ms.QUIET_AFTER + 1)
-        self.assertEqual(nxt["title"], "шаг 1")
-        self.assertEqual(self.m.get(m["id"])["steps"][0]["result"], "Проверила: всё чисто.")
+        cmd = self.q.get_nowait()
+        ms.tick(now=1010)
+        audit = self.q.get_nowait()
+        self.assertTrue(audit.attempt.audit)
+        self.assertIs(cmd.attempt, audit.attempt)
+        with scope(audit.attempt):
+            from chloe.tools import run_tool
+            with mock.patch("chloe.tools.HANDLERS", {"run_command": mock.Mock()}) as handlers:
+                self.assertTrue(run_tool("run_command", {"command": "echo test"})[2])
+                handlers["run_command"].assert_not_called()
+        ms.tick(now=1020)
+        self.assertEqual(self.m.get(m["id"])["status"], "blocked")
+        self.assertTrue(self.q.empty())
 
     def test_reported_steps_run_to_the_end(self):
         m = self.m.approve(self.new(2)["id"])
@@ -128,7 +138,7 @@ class Feeder(Base):
         self.assertEqual(self.m.get(m["id"])["status"], "done")
         self.assertIsNone(ms.tick(now=3000))
 
-    def test_forgotten_last_report_announces_done(self):
+    def test_forgotten_last_report_blocks(self):
         m = self.m.approve(self.new(2)["id"])
         said = []
         ms.tick(now=1000)
@@ -137,8 +147,10 @@ class Feeder(Base):
         ms.tick(now=2000)
         self.q.get_nowait()
         ms.tick(now=2000 + ms.QUIET_AFTER + 1, say=said.append)       # последний шаг без отчёта
-        self.assertEqual(self.m.get(m["id"])["status"], "done")
-        self.assertIn("готово", said[0])
+        self.q.get_nowait()
+        ms.tick(now=2020, say=said.append)
+        self.assertEqual(self.m.get(m["id"])["status"], "blocked")
+        self.assertIn("остановлено", said[0])
 
     def test_safe_mode_pauses(self):
         self.m.approve(self.new()["id"])
@@ -163,8 +175,9 @@ class Tool(Base):
 
     def test_report_and_resume_by_voice(self):
         m = self.m.approve(self.new()["id"])
-        self.m.begin_step(m)
-        out = task.tool_mission({"action": "report", "id": m["id"], "outcome": "need_user", "question": "Какой сервер?"})
+        step = self.m.begin_step(m)
+        with scope(Attempt(m["id"], step["id"], step["started"])):
+            out = task.tool_mission({"action": "report", "id": m["id"], "outcome": "need_user", "question": "Какой сервер?"})
         self.assertIn("Какой сервер?", out)
         self.assertIn("ждёт вашего ответа", task.tool_mission({"action": "list"}))
         task.tool_mission({"action": "resume", "answer": "боевой"})

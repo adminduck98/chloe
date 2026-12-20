@@ -145,6 +145,30 @@ def make_handler(api, secret):
                 self.send_header("Location", "/chloe-mind.html?app=1&remote=1")
                 self.end_headers()
                 return
+            if url.path == "/api/post" or url.path.startswith("/api/post/"):
+                if not self.authed():
+                    return self.send_json({"error": "нужен код"}, 401)
+                from . import handoff
+                from .connectors import is_on
+
+                if not is_on("remote"):
+                    return self.send_json({"error": "пульт выключен"}, 403)
+                if url.path == "/api/post":
+                    return self.send_json(handoff.fetch())
+                import re
+                match = re.fullmatch(r"/api/post/([a-zA-Z0-9_-]{22})/([0-9])", url.path)
+                data = match and handoff.fetch(match[1], int(match[2]))
+                if not data:
+                    return self.send_json({"error": "нет файла"}, 404)
+                body, mime = data
+                self.send_response(200)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if url.path == "/api/events":
                 if not self.authed():
                     return self.send_json({"error": "нужен код"}, 401)

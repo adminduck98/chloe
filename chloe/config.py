@@ -33,7 +33,8 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 # терминал, открытый до смены ключа, не подсунет устаревший. Chloe этот файл не читает и не показывает.
 KEYS_DIR = HOME / ".config" / "chloe"
 KEYS_FILE = KEYS_DIR / "keys.env"
-KEY_NAMES = ("DASHSCOPE_API_KEY", "QWEN_API_KEY", "QWEN_BASE_URL", "DEEPSEEK_API_KEY",
+KEY_NAMES = ("CHLOE_IG_USER_ID", "CHLOE_IG_TOKEN", "CHLOE_TIKTOK_TOKEN",
+             "DASHSCOPE_API_KEY", "QWEN_API_KEY", "QWEN_BASE_URL", "DEEPSEEK_API_KEY",
              "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "HA_URL", "HA_TOKEN", "HOLYARRS_URL", "HOLYARRS_KEY")
 
 
@@ -111,11 +112,11 @@ FAST_DEFAULT = {"qwen": "qwen3.8-flash", "deepseek": "deepseek-flash",
                 "gemini": "gemini-3.5-flash-lite", "anthropic": "claude-haiku-5-5"}
 STRONG_DEFAULT = {"qwen": "qwen3.8-flash+thinking", "deepseek": "deepseek-v4-pro",
                   "gemini": "gemini-3.5-flash", "anthropic": "claude-sonnet-5-5"}
-OPENAI_STYLE = {"qwen", "deepseek"}   # провайдеры, которые думают через thinking/openai_chat.py
+OPENAI_STYLE = {"qwen", "deepseek", "ollama"}   # провайдеры, которые думают через thinking/openai_chat.py
 ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY")
 # Qwen/DeepSeek + ключ Claude: быстрый мозг — DeepSeek/Qwen, сильный — Claude Haiku 5.5 (видит экран, быстрый
 # и дешёвый; выбор пользователя). Sonnet — CHLOE_MODEL_STRONG=claude-sonnet-5-5. Claude ещё и подстраховывает.
-MIXED_STRONG = "claude-haiku-5-5" if PROVIDER in OPENAI_STYLE and ANTHROPIC_KEY else None
+MIXED_STRONG = "claude-haiku-5-5" if PROVIDER in {"qwen", "deepseek"} and ANTHROPIC_KEY else None
 # быстрый мозг при ключе Claude — тоже Haiku (11.11.2026, выбор пользователя: шаг 1,9 с против 4,5 с у Qwen,
 # ~$0,001 за шаг); Qwen/DeepSeek остаются запасными. CHLOE_FAST_BRAIN=qwen — вернуть быстрым Qwen/DeepSeek.
 MIXED_FAST = MIXED_STRONG if MIXED_STRONG and os.environ.get("CHLOE_FAST_BRAIN", "claude") != "qwen" else None
@@ -131,9 +132,15 @@ if MODEL_EYES == MODEL_STRONG:
     MODEL_EYES = None   # сильный мозг и так Haiku — отдельные «глаза» не нужны
 
 
+if PROVIDER == "ollama":
+    MODEL_FAST = os.getenv("CHLOE_OLLAMA_MODEL") or "qwen3:8b"
+    MODEL_STRONG = os.getenv("CHLOE_OLLAMA_STRONG") or MODEL_FAST
+    MODEL_EYES = os.getenv("CHLOE_OLLAMA_VISION") or None
+
+
 def has_key(provider=None):
     provider = provider or PROVIDER
-    return bool({"qwen": QWEN_KEY, "deepseek": DEEPSEEK_KEY, "gemini": GEMINI_KEY,
+    return bool({"ollama": PROVIDER == "ollama", "qwen": QWEN_KEY, "deepseek": DEEPSEEK_KEY, "gemini": GEMINI_KEY,
                  "anthropic": ANTHROPIC_KEY}.get(provider))
 
 

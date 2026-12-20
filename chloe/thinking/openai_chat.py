@@ -35,6 +35,7 @@ def qwen_base_url(key=None):
 
 
 PROVIDERS = {
+    "ollama": {"images": False, "key": lambda: None},
     # Qwen обычно отвечает за 2–5 с, но бывает и 17–29 с на шаг: дольше QWEN_TIMEOUT не ждём — отвечает запасная модель
     "qwen": {"base_url": qwen_base_url(), "key": lambda: config.QWEN_KEY, "images": True,
              "timeout": float(os.environ.get("CHLOE_QWEN_TIMEOUT", "15"))},
@@ -57,6 +58,8 @@ BRAIN_SKIP = {p.strip().lower() for p in os.environ.get("CHLOE_BRAIN_SKIP", "").
 
 def sees(model):
     """Видит ли эта модель картинки."""
+    if config.PROVIDER == "ollama":
+        return bool(model and model == config.MODEL_EYES)
     name = str(model or "").split("+")[0]
     if name in SEES_IMAGES:
         return True
@@ -90,6 +93,8 @@ def is_no_money(e):
 
 
 def provider_of(model):
+    if config.PROVIDER == "ollama":
+        return "ollama"
     if model.startswith("claude"):
         return "anthropic"
     if model.startswith("gemini"):
@@ -101,6 +106,12 @@ def make_clients():
     """{провайдер: клиент} — для всех, у кого есть ключ."""
     from openai import OpenAI
 
+    if config.PROVIDER == "ollama":
+        import httpx
+
+        return {"ollama": OpenAI(api_key="ollama", base_url="http://127.0.0.1:11434/v1",
+                                 http_client=httpx.Client(trust_env=False, follow_redirects=False),
+                                 timeout=120, max_retries=0)}
     clients = {}
     for name, p in PROVIDERS.items():
         if not p["key"]():
@@ -118,6 +129,8 @@ def make_clients():
 
 def request_args(model):
     """Имя модели для API и настройки раздумий. Для голосового помощника скорость важнее глубины."""
+    if config.PROVIDER == "ollama":
+        return model, {}
     name, thinking = (model[:-len(THINKING)], True) if model.endswith(THINKING) else (model, False)
     if provider_of(name) == "gemini":
         return name, {"reasoning_effort": "low" if thinking else "none"}   # голосу важнее скорость
@@ -131,10 +144,12 @@ def request_args(model):
 
 def backups(model):
     """Нужная модель, потом запасные (у кого есть ключ): для сильного мозга — сначала сильные, для быстрого — быстрые."""
+    if config.PROVIDER == "ollama":
+        return [model] if model in (config.MODEL_FAST, config.MODEL_STRONG, config.MODEL_EYES) and model else [config.MODEL_FAST]
     strong = model == config.MODEL_STRONG and model != config.MODEL_FAST
     if model == getattr(config, "MODEL_EYES", None):
         strong = True   # глаза заменяет тот, кто тоже видит экран, — сильный, а не быстрый DeepSeek
-    providers = [config.PROVIDER] + [p for p in PROVIDERS if p != config.PROVIDER]
+    providers = [config.PROVIDER] + [p for p in PROVIDERS if p not in (config.PROVIDER, "ollama")]
     same_tier = [(config.STRONG_DEFAULT if strong else config.FAST_DEFAULT)[p] for p in providers if config.has_key(p)]
     other_tier = [(config.FAST_DEFAULT if strong else config.STRONG_DEFAULT)[p] for p in providers if config.has_key(p)]
     order = [model, config.MODEL_STRONG if strong else config.MODEL_FAST] + same_tier + other_tier
@@ -205,9 +220,12 @@ def chat(clients, messages, model, tools=True, max_tokens=1500):
     models = backups(model)
     if any(isinstance(x.get("content"), list) for x in messages if x.get("role") == "user"):
         models = sorted(models, key=lambda x: not sees(x))   # есть скриншот — сначала те, кто его увидит
-    allowed = [m for m in models if not usage.over_limit(m)]
+    def limit_for(m):
+        return None if config.PROVIDER == "ollama" else usage.over_limit(m)
+
+    allowed = [m for m in models if not limit_for(m)]
     for m in models:
-        hit = usage.over_limit(m)
+        hit = limit_for(m)
         if hit:
             tell_day_limit(*hit)
     if not allowed:
@@ -231,7 +249,8 @@ def chat(clients, messages, model, tools=True, max_tokens=1500):
                     **({"tools": tool_specs(tools if isinstance(tools, (set, list, tuple, frozenset)) else None)} if tools else {}),
                     **extra)
                 msg = resp.choices[0].message
-                usage.from_openai(m, getattr(resp, "usage", None), time.time() - started)
+                label = "ollama/" + m if provider == "ollama" else m
+                usage.from_openai(label, getattr(resp, "usage", None), time.time() - started)
                 if provider == "qwen" and qwen_plan.mark_ok():
                     print("[кредиты Qwen снова есть — Qwen отвечает]")
             print("[{} · {:.1f} с]".format(m, time.time() - started))
@@ -364,6 +383,8 @@ def think_openai(clients, messages, user_text, route):
     messages[0]["content"] = system_prompt()   # память и навыки могли измениться
     text = start_thinking(user_text)
     frame = vision.fresh_frame() if sees(route.model) and wants_frame(user_text) else None
+    if config.PROVIDER == "ollama" and wants_frame(user_text) and not frame:
+        text += " [Кадр не приложен. Не утверждай, что видишь экран.]"
     if frame:   # постоянное зрение: что пользователь видит прямо сейчас
         messages.append({"role": "user", "_vision": True, "content": [   # _vision: служебная пометка, в модель не уходит
             {"type": "text", "text": text},

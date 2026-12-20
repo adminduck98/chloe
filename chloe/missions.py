@@ -5,7 +5,7 @@
 тот же мозг, те же инструменты, карта прав, вопросы «да/нет», журнал. Отдельного «исполнителя в обход» нет.
 
 Шаг заканчивается отчётом мозга (mission report): готово / не вышло / нужен пользователь. Мозг забыл отчитаться —
-шаг считается сделанным, итогом становится её ответ. «Нужен пользователь» — задание ждёт, Chloe задаёт вопрос;
+запрашиваем только отчёт один раз, затем останавливаемся. «Нужен пользователь» — задание ждёт, Chloe задаёт вопрос;
 ответ — «продолжи задание: …». Неудача — задание останавливается и ждёт решения: повторить, пропустить шаг, отменить.
 
 Состояния задания: planned (план ещё не одобрен), running, waiting (ждёт пользователя), blocked (шаг не вышел),
@@ -13,11 +13,14 @@ paused (прервано перезапуском — само не продол
 Безопасный режим ставит задания на паузу. Одновременно идёт одно задание.
 Таблицы missions и mission_steps в ~/.chloe/chloe.db.
 """
+from functools import wraps
 import sqlite3
 import threading
 import time
 
 from .config import JOURNAL_FILE
+from .verification import Attempt
+from .secret import redact
 
 STATUS = {"planned": "план ждёт согласия", "running": "идёт", "waiting": "ждёт вашего ответа", "blocked": "шаг не вышел",
           "paused": "прервано перезапуском", "done": "готово", "cancelled": "отменено"}
@@ -32,6 +35,15 @@ class MissionError(Exception):
     pass
 
 
+def locked(method):
+    """Чтение состояния и переход должны выполняться под одной блокировкой."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self.lock:
+            return method(self, *args, **kwargs)
+    return wrapped
+
+
 class Missions:
     def __init__(self, path=JOURNAL_FILE):
         self.lock = threading.RLock()
@@ -43,6 +55,10 @@ class Missions:
         self.db.execute("""CREATE TABLE IF NOT EXISTS mission_steps (
             id INTEGER PRIMARY KEY, mission_id INTEGER NOT NULL, pos INTEGER NOT NULL, title TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'todo', result TEXT, started REAL, finished REAL)""")
+        if "checks" not in {r[1] for r in self.db.execute("PRAGMA table_info(mission_steps)")}:
+            self.db.execute("ALTER TABLE mission_steps ADD COLUMN checks TEXT")
+        if "verify_only" not in {r[1] for r in self.db.execute("PRAGMA table_info(mission_steps)")}:
+            self.db.execute("ALTER TABLE mission_steps ADD COLUMN verify_only INTEGER DEFAULT 0")
         self.db.commit()
 
     # --- создание и чтение ---
@@ -70,7 +86,8 @@ class Missions:
             steps = [dict(r) for r in self.db.execute("SELECT * FROM mission_steps WHERE mission_id = ? ORDER BY pos", (mid,))]
         m = dict(m)
         m["steps"] = steps
-        m["done_n"] = sum(s["status"] in ("done", "skipped") for s in steps)
+        m["skipped_n"] = sum(s["status"] == "skipped" for s in steps)
+        m["done_n"] = sum(s["status"] == "done" for s in steps)
         m["current"] = next((s for s in steps if s["status"] in ("running", "failed", "todo")), None)
         return m
 
@@ -82,7 +99,35 @@ class Missions:
 
     def active(self):
         """Задание, которое сейчас идёт (одно)."""
-        return next((m for m in self.all() if m["status"] == "running"), None)
+        with self.lock:
+            row = self.db.execute("SELECT id FROM missions WHERE status='running' ORDER BY id LIMIT 1").fetchone()
+            return self.get(row[0]) if row else None
+
+    def is_current(self, attempt):
+        m = self.get(attempt.mid)
+        step = m and m["current"]
+        return bool(step and m["status"] == "running" and step["id"] == attempt.sid
+                    and step["status"] == "running" and step["started"] == attempt.started)
+
+    def experience(self, title):
+        """Из похожих шагов берём только имена проверенных инструментов, без текста старых ответов."""
+        from .memory import terms
+        from .permissions import permissions
+
+        if any(permissions.level(k) != "allow" for k in ("memory", "projects")):
+            return ""
+        want = terms(title)
+        with self.lock:
+            rows = self.db.execute("""SELECT title, checks FROM mission_steps WHERE status='done' AND checks != ''
+                                      ORDER BY finished DESC LIMIT 200""").fetchall()
+        best, score = "", 0
+        for old, checks in rows:
+            words = terms(old)
+            common = words & want
+            similarity = len(common) / max(1, len(words | want))
+            if common and similarity >= 0.5 and similarity > score:
+                best, score = checks, similarity
+        return best
 
     def find(self, text=None):
         """По номеру, по словам названия или — без слов — последнее незаконченное."""
@@ -111,6 +156,7 @@ class Missions:
                             list(fields.values()) + [sid])
             self.db.commit()
 
+    @locked
     def approve(self, mid):
         m = self.get(mid)
         if not m or m["status"] != "planned":
@@ -120,26 +166,40 @@ class Missions:
         self._set(mid, status="running")
         return self.get(mid)
 
+    @locked
     def begin_step(self, m):
         """Следующий шаг → «делается». Возвращает шаг или None, если шагов не осталось (задание готово)."""
-        step = next((s for s in m["steps"] if s["status"] == "todo"), None)
+        m = self.get(m["id"])
+        if m["status"] != "running" or (m["current"] and m["current"]["status"] != "todo"):
+            raise MissionError("шаг уже начат или задание остановлено")
+        step = m["current"]
         if step is None:
             self._set(m["id"], status="done")
             return None
-        self._step(step["id"], status="running", started=time.time())
-        return dict(step, status="running")
+        started = time.time()
+        self._step(step["id"], status="running", started=started, checks=None)
+        return dict(step, status="running", started=started)
 
-    def report(self, mid, outcome, result="", question=""):
-        """Отчёт мозга о текущем шаге: done / failed / need_user."""
+    @locked
+    def report(self, mid, outcome, result="", question="", attempt=None):
+        if attempt and outcome == "done":
+            reason = attempt.guard("mission", {"action": "report", "id": mid, "outcome": outcome})
+            if reason:
+                raise MissionError(reason)
+        if attempt and (attempt.mid != mid or not self.is_current(attempt)):
+            raise MissionError("отчёт относится к другой попытке")
         m = self.get(mid)
         if not m or m["status"] not in ("running",):
             raise MissionError("это задание сейчас не выполняется")
         step = next((s for s in m["steps"] if s["status"] == "running"), None)
         if step is None:
             raise MissionError("нет шага в работе")
-        result = (result or "").strip()[:2000]
+        result = redact((result or "").strip())[:2000]
         if outcome == "done":
-            self._step(step["id"], status="done", result=result or "сделано", finished=time.time())
+            if not result or result.lower().strip(" .!") in ("готово", "сделано", "ок", "done"):
+                raise MissionError("нужен конкретный результат шага")
+            self._step(step["id"], status="done", result=result, finished=time.time(),
+                       checks=attempt.summary() if attempt else "")
             if all(s["status"] in ("done", "skipped") or s["id"] == step["id"] for s in m["steps"]):
                 self._set(mid, status="done")
         elif outcome == "failed":
@@ -147,11 +207,12 @@ class Missions:
             self._set(mid, status="blocked")
         elif outcome == "need_user":
             self._step(step["id"], status="todo", result=result or None)          # шаг повторится с ответом пользователя
-            self._set(mid, status="waiting", question=(question or result or "нужен ваш ответ")[:500])
+            self._set(mid, status="waiting", question=redact(question or result or "нужен ваш ответ")[:500])
         else:
             raise MissionError("outcome: done, failed или need_user")
         return self.get(mid)
 
+    @locked
     def resume(self, mid, answer=""):
         """Продолжить: после вопроса (с ответом), после неудачи (повторить шаг) или после перезапуска."""
         m = self.get(mid)
@@ -169,6 +230,7 @@ class Missions:
         self._set(mid, **fields)
         return self.get(mid)
 
+    @locked
     def skip(self, mid):
         m = self.get(mid)
         if not m or m["status"] not in ("blocked", "waiting", "paused"):
@@ -178,17 +240,27 @@ class Missions:
             self._step(cur["id"], status="skipped", finished=time.time())
         return self.resume(mid)
 
+    @locked
     def cancel(self, mid):
         m = self.get(mid)
         if not m or m["status"] not in OPEN:
             raise MissionError("нет такого незаконченного задания")
+        attempt = _feed.get("attempt")
+        if self is missions and attempt and attempt.mid == mid and attempt.pending:
+            if attempt.pending[0] == "agents":
+                from .agents import stop
+
+                for rid in attempt.pending[1]:
+                    stop(rid)
+            attempt.closed = True
         self._set(mid, status="cancelled")
         return self.get(mid)
 
+    @locked
     def recover(self):
         """После перезапуска: «шёл» → «прервано». Само не продолжается — только по слову пользователя."""
         n = 0
-        for m in self.all():
+        for m in self.all(limit=-1):
             if m["status"] == "running":
                 for s in m["steps"]:
                     if s["status"] == "running":
@@ -209,6 +281,12 @@ def plan_text(m):
 def describe(m, full=False):
     head = "Задание №{} «{}» — {}, сделано {} из {}.".format(m["id"], m["title"], STATUS.get(m["status"], m["status"]),
                                                           m["done_n"], len(m["steps"]))
+    attempt = _feed.get("attempt")
+    if attempt and attempt.mid == m["id"] and attempt.pending and m["status"] == "running":
+        kind, ids, _ = attempt.pending
+        head += (" Жду отчёты агентов " if kind == "agents" else " Жду медиа ") + ", ".join(f"№{i}" for i in ids) + "."
+    if m["skipped_n"]:
+        head += " Пропущено: {}.".format(m["skipped_n"])
     if m["status"] == "waiting" and m["question"]:
         head += " Вопрос: " + m["question"]
     if not full:
@@ -217,14 +295,19 @@ def describe(m, full=False):
     for i, s in enumerate(m["steps"], 1):
         lines.append("{}. [{}] {}{}".format(i, STEP.get(s["status"], s["status"]), s["title"],
                                            " — " + s["result"][:300] if s["result"] else ""))
+        if s["status"] == "done":
+            lines.append("   Проверки: " + (s["checks"] or "только отчёт, без автоматической проверки"))
     return "\n".join(lines)
 
 
 def step_request(m, step):
     """Шаг → просьба к Chloe в главном цикле."""
     n = next(i for i, s in enumerate(m["steps"], 1) if s["id"] == step["id"])
-    done = [s for s in m["steps"] if s["status"] in ("done", "skipped") and s["result"]]
+    done = [s for s in m["steps"] if s["status"] == "done" and s["result"]]
     parts = ["Задание №{} «{}», шаг {} из {}: {}.".format(m["id"], m["title"], n, len(m["steps"]), step["title"])]
+    hint = missions.experience(step["title"])
+    if hint:
+        parts.append("В похожем шаге прошли проверки: " + hint + ". Проверь результат заново.")
     if m["request"]:
         parts.append("Исходная просьба пользователя: " + m["request"][:500])
     if done:
@@ -233,7 +316,7 @@ def step_request(m, step):
         parts.append("В прошлый раз на этом шаге: " + step["result"][:300])
     if m["answer"]:
         parts.append("Ответ пользователя: " + m["answer"][-600:])
-    parts.append("Сделай только этот шаг, по-настоящему, своими инструментами. Потом обязательно вызови "
+    parts.append("Сделай только этот шаг, по-настоящему, своими инструментами. Проверь результат инструментом. При ошибке не повторяй побочные действия. Если запущена фоновая работа, закончи ответ и дождись проверки. Иначе обязательно вызови "
                  "mission(action=report, id={}, outcome=done|failed|need_user, result=что сделано и что нашлось, "
                  "question=что спросить у пользователя — только для need_user). Скажи итог шага в одну-две фразы.".format(m["id"]))
     return " ".join(parts)
@@ -265,23 +348,52 @@ def tick(now=None, say=None):
     if running:
         if now - _feed["pushed"] < QUIET_AFTER:
             return None
-        # шаг прошёл, а отчёта нет: итог — её последний ответ
-        missions.report(m["id"], "done", (getattr(voice, "last_said", "") or "сделано (без отчёта)")[:1000])
-        m = missions.get(m["id"])
-        if m["status"] != "running":
-            return finish(m, say)
+        attempt = _feed.get("attempt")
+        if not attempt or not missions.is_current(attempt):
+            attempt = Attempt(m["id"], running["id"], running["started"], audit=True)
+        evidence = ""
+        if attempt.pending:
+            from .background import poll
+
+            ok, evidence = poll(attempt, now)
+            if ok is None:
+                return None
+            attempt.pending = None
+            if not ok:
+                missions.report(m["id"], "failed", evidence, attempt=attempt)
+                if say:
+                    say(f"Задание №{m['id']} остановлено. " + evidence)
+                return None
+        if not attempt.audit:
+            attempt.audit = True
+            _feed["pushed"] = now
+            cmd = Typed("Задание №{}, шаг «{}». Нет отчёта. Не повторяй действия. Разрешён только "
+                        "mission(action=report, id={}, outcome=done|failed|need_user, result=конкретный итог). "
+                        "Если результат неизвестен, укажи need_user.".format(m["id"], running["title"], m["id"]))
+            if evidence:
+                cmd = Typed(str(cmd) + " " + evidence + " Сопоставь результат с целью шага. Если цель не достигнута, укажи failed.")
+            cmd.attempt = attempt
+            commands.put(cmd)
+            return None
+        reason = "Нет отчёта о результате. Проверьте, что уже выполнено, перед повтором."
+        missions.report(m["id"], "failed", reason, attempt=attempt)
+        if say:
+            say("Задание №{} остановлено. ".format(m["id"]) + reason)
+        return None
     step = missions.begin_step(m)
     if step is None:
         return finish(missions.get(m["id"]), say)
-    _feed.update(step=step["id"], pushed=now)
+    cmd = Typed(step_request(missions.get(m["id"]), step), "local")
+    cmd.attempt = Attempt(m["id"], step["id"], step["started"], verify_only=bool(step.get("verify_only")))
+    _feed.update(step=step["id"], pushed=now, attempt=cmd.attempt)
     print("[задание] №{} шаг: {}".format(m["id"], step["title"][:80]))
-    commands.put(Typed(step_request(missions.get(m["id"]), step), "local"))
+    commands.put(cmd)
     return step
 
 
 def finish(m, say=None):
     if m and m["status"] == "done":
-        text = "Задание «{}» готово: все {} шагов сделаны.".format(m["title"], len(m["steps"]))
+        text = describe(m)
         try:
             from .journal import journal
 
@@ -295,6 +407,13 @@ def finish(m, say=None):
 
 def runner(say, stop=None):
     while not (stop and stop.is_set()):
+        try:
+            from .goals import goals
+            from .planner import tick as schedule_tick
+
+            schedule_tick(goals, missions)
+        except Exception as e:
+            print("[расписание целей]", type(e).__name__)
         try:
             tick(say=say)
         except Exception as e:

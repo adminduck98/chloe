@@ -15,6 +15,13 @@ from ..signals import state
 
 
 def think(client, messages, user_text):
+    from ..adaptive import session
+
+    with session(user_text):
+        return _think(client, messages, user_text)
+
+
+def _think(client, messages, user_text):
     route = Route(user_text)   # быстрый или сильный мозг — решается по ходу
     state["task_used"] = []    # что Chloe передавала инструментам в этой просьбе
     state["task_failed"] = {}  # какие шаги в этой просьбе не сработали (чтобы не повторять их по кругу)

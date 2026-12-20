@@ -133,7 +133,11 @@ def _start(kind, prompt, work, open_result=True):
     with _lock:
         job_id = next(_ids)
         jobs[job_id] = {"kind": kind, "prompt": prompt, "state": "работаю", "result": None, "started": time.time()}
+    from ..verification import current
+
     threading.Thread(target=_run, args=(job_id, kind, work, open_result), daemon=True).start()
+    if current.get():
+        current.get().wait_for("media", job_id)
     return job_id
 
 

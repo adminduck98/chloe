@@ -1,0 +1,6 @@
+{
+  "name": "Chloe на телефоне", "short_name": "Chloe", "lang": "ru",
+  "start_url": "/mobile.html", "scope": "/", "display": "standalone",
+  "background_color": "#101020", "theme_color": "#16152a",
+  "icons": [{"src":"/mobile.svg","type":"image/svg+xml","sizes":"any"}]
+}

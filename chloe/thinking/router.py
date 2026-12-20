@@ -50,6 +50,8 @@ MAX_FAST_STEPS = 3
 def sees_images(model):
     """Умеет ли модель смотреть на картинки: DeepSeek — нет; Qwen, Claude — да; Gemini — да, только когда думает
     целиком он (CHLOE_PROVIDER=gemini): быстрым мозгом рядом с Claude скриншоты ему не отправляются (бесплатный тариф)."""
+    if config.PROVIDER == "ollama":
+        return bool(model and model == config.MODEL_EYES)
     name = str(model or "").split("+")[0]
     if name.startswith("gemini"):
         return config.PROVIDER == "gemini"

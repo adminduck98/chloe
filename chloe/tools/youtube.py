@@ -4,20 +4,24 @@ import pathlib
 import threading
 import webbrowser
 
-from .. import youtube_api as yt
+from .. import youtube_api as yt, youtube_upload as sending
 
 _signing = threading.Event()
 VIDEO_EXT = (".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v")
 
 
-def _connect():
+def _connect(upload=False):
     from ..voice import voice
 
     try:
+        if upload:
+            sending.gc.sign_in(scope=sending.SCOPE, token_file=sending.TOKEN)
+            voice.say("Загрузка YouTube подключена. Каждый файл потребует подтверждения.")
+            return
         yt.sign_in()
         voice.say("YouTube подключён: вижу статистику канала, менять ничего не могу.")
-    except Exception as e:
-        voice.say("YouTube не подключён: {}.".format(str(e).rstrip(".")))
+    except Exception:
+        voice.say("YouTube не подключён. Проверьте настройки OAuth и разрешения Google.")
     finally:
         _signing.clear()
 
@@ -78,14 +82,24 @@ def _upload(a):
         media.show(folder)
     hint = ("Открыла папку пакета: обложки и описание.txt — оттуда." if folder and folder.is_dir()
             else "Пакета к публикации для этого видео нет — могу сделать (action=package)." if path else "")
-    return ("Открыла загрузку в YouTube Studio. Видео перетаскивает и публикует пользователь сам — ролики, загруженные "
-            "через непроверенное приложение, YouTube навсегда оставляет закрытыми. " + hint).strip()
+    return ("Открыла загрузку в YouTube Studio. Видео перетаскивает и публикует пользователь сам. "
+            + hint).strip()
 
 
 def tool_youtube(a):
     action = a.get("action") or "stats"
     if action == "status":
-        return _status()
+        return _status() + (" Загрузка подключена отдельно." if sending.connected() else "")
+    if action == "send":
+        return sending.upload(_video_path(a), a)
+    if action == "connect_upload":
+        if sending.connected():
+            return "Загрузка YouTube уже подключена."
+        if not yt.client() or _signing.is_set():
+            return "Не могу начать вход. Проверьте OAuth-клиент и завершите предыдущий вход."
+        _signing.set()
+        threading.Thread(target=_connect, args=(True,), daemon=True).start()
+        return "Выберите канал в браузере Google и отдельно разрешите загрузку видео."
     if action == "connect":
         if yt.connected():
             return "YouTube уже подключён."
@@ -99,18 +113,19 @@ def tool_youtube(a):
                 "(доступ только на чтение); пароль я не вижу. Если Google пишет «приложение не проверено» — это наше "
                 "собственное приложение: «Дополнительно» → «Перейти». Когда закончит, скажу «YouTube подключён».")
     if action == "disconnect":
-        return "Доступ к YouTube отозван у Google, токен удалён." if yt.sign_out() else "YouTube и так не был подключён."
+        return "Подключение YouTube удалено." if yt.sign_out() else "YouTube и так не был подключён."
     if action == "package":
         return _package(a)
     if action == "upload":
         return _upload(a)
-    if action in ("stats", "videos"):
+    if action in ("stats", "videos", "ideas"):
         if not yt.connected():
             return _status()
         try:
             if action == "videos":
                 return yt.describe_videos(yt.recent(int(a.get("limit") or 10)))
-            return yt.describe_stats(yt.stats(max(7, min(365, int(a.get("days") or 28)))))
+            data = yt.stats(max(7, min(365, int(a.get("days") or 28))))
+            return yt.next_episodes(data) if action == "ideas" else yt.describe_stats(data)
         except (yt.YouTubeError, yt.NotConnected) as e:
             return "Не получилось: {}.".format(str(e).rstrip("."))
-    return "Действия: stats, videos, package, upload, status, connect, disconnect."
+    return "Действия: stats, videos, ideas, package, upload, send, status, connect, connect_upload, disconnect."

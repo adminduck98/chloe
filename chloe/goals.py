@@ -43,6 +43,8 @@ class Goals:
         self.db.execute("""CREATE TABLE IF NOT EXISTS goal_steps (
             id INTEGER PRIMARY KEY, goal_id INTEGER NOT NULL, parent_id INTEGER, title TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'todo',
             pos INTEGER NOT NULL DEFAULT 0, task_id INTEGER, created REAL, done_at REAL)""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS goal_plans (
+            gid INTEGER PRIMARY KEY, signature TEXT, steps TEXT, mid INTEGER)""")
         self.db.commit()
 
     # --- создание ---

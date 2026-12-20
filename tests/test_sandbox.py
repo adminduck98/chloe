@@ -55,6 +55,19 @@ class Trial(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.d.iterdir()), ["a.txt", "b.txt", "sub"])     # настоящее — как было
         self.assertEqual((self.d / "b.txt").read_text(), "data")
 
+    def test_deep_tree_is_discarded_even_after_repeated_trials(self):
+        source = self.d / "sub" / "ещё глубже"
+        source.mkdir(exist_ok=True)
+        original = source / "data"
+        original.write_text("hello")
+        for _ in range(2):
+            trial = sb.try_command('rm -r "sub/ещё глубже" && test ! -e "sub/ещё глубже"', cwd=self.d)
+            self.assertEqual(trial["code"], 0, trial)
+            self.assertEqual(trial["deleted"], ["sb-trial/sub/ещё глубже/ (1 файлов, 5 Б)"])
+            self.assertEqual(original.read_text(), "hello")
+        original.unlink()
+        source.rmdir()
+
     def test_isolated_no_network_same_user_no_keys(self):
         with mock.patch.dict(os.environ, {"DEMO_API_KEY": "secret-value", "DISPLAY": ":0"}):
             t = sb.try_command("id -u; echo key=[$DEMO_API_KEY] display=[$DISPLAY]; grep -c : /proc/net/dev; ps -e | wc -l")

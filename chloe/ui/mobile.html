@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16152a">
+<link rel="manifest" href="mobile.webmanifest">
+<link rel="icon" href="mobile.svg">
+<title>Chloe · телефон</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101020;color:#f7f6ff;font:16px/1.5 system-ui}
+main{max-width:620px;min-height:100dvh;margin:auto;display:flex;flex-direction:column;padding:18px 18px max(18px,env(safe-area-inset-bottom));gap:16px}
+header,form,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:23px;margin:0;letter-spacing:-1px}
+header span{font-size:13px;color:#baf7e5}
+button,a,input{font:inherit;color:inherit;border:none;border-radius:16px;padding:12px;background:#2b2944;text-decoration:none}
+input{flex:1;min-width:125px;background:#201f36}
+button{cursor:pointer}button:disabled{opacity:.5}
+form button,#share{background:#b4ffe5;color:#112d2b;font-weight:650}
+section,article{padding:16px;border:1px solid #393655;border-radius:22px;background:#19182e;overflow-wrap:anywhere}
+p{margin:6px 0 14px;white-space:pre-wrap}
+small,nav{font-size:14px;color:#c0bfdc}
+nav a{margin-right:auto}
+#messages{flex:1;display:flex;flex-direction:column;gap:12px}
+article{max-width:94%;align-self:start;white-space:pre-wrap}
+article.mine{align-self:end;background:#393362}
+#notice{color:#ffca9e}
+</style>
+</head>
+<body>
+<main>
+<header><img width="42" height="42" src="mobile.svg" alt=""><h1>Chloe</h1><span id="status" role="status">Подключаюсь…</span></header>
+<nav><a href="/?remote=1">Открыть пульт</a><button id="forget">Отключиться</button></nav>
+<form id="login" hidden style="display:none"><input id="code" type="password" placeholder="Код пульта" required><button>Войти</button></form>
+<section>
+<small>Instagram и TikTok</small>
+<p id="caption">Попросите Chloe передать пост на телефон.</p>
+<button id="receive">Получить пост</button>
+<button id="share" hidden>Поделиться</button>
+<button id="copy" hidden>Копировать подпись</button>
+<div id="files"></div>
+</section>
+<div id="messages" role="log"></div>
+<small id="notice" role="alert"></small>
+<form id="send"><input id="prompt" placeholder="Напишите Chloe…" maxlength="4000" required autocomplete="off"><button id="submit" disabled>Отправить</button></form>
+</main>
+<script src="mobile.js"></script>
+</body></html>

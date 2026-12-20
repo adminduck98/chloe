@@ -208,7 +208,7 @@ class Vision:
         if not self.enabled:
             return None
         with self.lock:
-            if self.private or self.frame is None or self.clock() - self.frame_at > FRESH:
+            if self.private or private_title(self.title, self.private_words()) or self.frame is None or self.clock() - self.frame_at > FRESH:
                 return None
             ratio = getattr(self, "ratio", 1.0)
             frame = self.frame
